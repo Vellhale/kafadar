@@ -1,56 +1,65 @@
-# Welcome to your Expo app 👋
+# Kafadar
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Beğeni eşleşmeli film kulübü: filmi kendi zamanında izle, sohbeti zevkine yakın 4–6 kişilik kulübünle planlı oturumlarda yap.
 
-## Get started
+Bu depo **Faz 1** (geliştirme / doğrulama prototipi) kodudur ve Android hedeflidir. Mimari, veri modeli ve Faz 2 sınırları için: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-1. Install dependencies
+## Kurulum
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+### 1. Bağımlılıklar
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### 2. Supabase projesi
 
-### Other setup steps
+1. [supabase.com](https://supabase.com) üzerinde yeni bir proje aç.
+2. Şemayı ve onboarding başlık havuzunu yükle (veritabanı şifresi sorulur):
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <proje-ref>
+   npm run db:push
+   ```
 
-## Learn more
+   Alternatif: `supabase/migrations/` altındaki iki SQL dosyasını sırayla Dashboard → SQL Editor'da çalıştır.
+3. Geliştirme kolaylığı için Dashboard → Authentication → Sign In / Providers → Email altında **Confirm email** seçeneğini kapat. Açık kalırsa kayıttan sonra e-posta doğrulaması gerekir ve ücretsiz planda e-posta gönderimi saatlik sınırlıdır.
 
-To learn more about developing your project with Expo, look at the following resources:
+### 3. Ortam değişkenleri
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+cp .env.example .env
+```
 
-## Join the community
+`.env` dosyasına Dashboard → Project Settings → API sayfasındaki proje URL'sini ve publishable (veya anon) anahtarı yaz. `service_role` anahtarını asla buraya koyma.
 
-Join our community of developers creating universal apps.
+### 4. Çalıştır
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npm start
+```
+
+Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminalde `a` tuşuna bas.
+
+> LiveKit (sesli oturum) eklendiğinde Expo Go yetmeyecek; development build gerekecek: `npx expo run:android` veya `npx eas-cli@latest build --profile development`.
+
+## Komutlar
+
+| Komut | Açıklama |
+|---|---|
+| `npm start` | Geliştirme sunucusu |
+| `npm run typecheck` | TypeScript kontrolü |
+| `npm run lint` | ESLint |
+| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları) |
+| `npm run db:test` | Şema testleri: RLS, yetkiler, RPC'ler. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
+| `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
+
+## Onboarding'i denemek
+
+- **Yaş doğrulama** Faz 1'de simüle edilir: "18 yaşından büyüğüm" butonu yeterli.
+- **Letterboxd:** letterboxd.com → Settings → Import & Export → *Export your data* → zip içindeki `ratings.csv`.
+- **Netflix:** netflix.com → Hesap → Profil → İzleme etkinliği → *Tümünü indir* → `NetflixViewingHistory.csv`.
+- CSV dosyasını telefona e-posta veya bulut sürücüsüyle aktarabilirsin; emülatöre sürükleyip bırakmak da olur.
+- **Manuel:** 48 başlıklık havuzdan en az 10 tanesini puanla. Yıldızlara dokun ya da parmağını sürükle; yıldızın sol yarısı yarım puan verir.

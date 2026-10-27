@@ -39,3 +39,15 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Kafadar project conventions
+
+Full rationale: `docs/ARCHITECTURE.md`.
+
+- `src/app/` holds thin route files only. Screens live in `src/features/<feature>/screens/` and receive navigation as callbacks (`onVerified`, `onContinue`); they never reference route paths.
+- Inside a feature: `api.ts` (Supabase calls) → `queries.ts` (TanStack Query keys and hooks) → `screens/`. Components never call the `supabase` client directly.
+- Import across features by file path (`@/features/profile/queries`); do not add barrel `index.ts` files.
+- Schema changes go in a new file under `supabase/migrations/`, followed by `npm run db:types`. Cover new RLS rules, grants and RPCs in `tests/db/schema.test.mjs`.
+- Business rules are enforced twice: in the client for UX (Zod, `MIN_RATINGS`) and in the database for security (CHECK, RLS, RPC). Keep the constants in sync.
+- Phase 2 features (e-Devlet, payments, automated moderation) are built only as clearly labelled mocks or UI in Phase 1.
+- Run `npm run typecheck`, `npm run lint` and `npm test` before declaring a task done; also `npm run db:test` when `supabase/` changed.

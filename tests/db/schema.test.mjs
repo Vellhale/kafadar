@@ -1,0 +1,497 @@
+// Şemanın uçtan uca davranış testi: RLS, kolon yetkileri, RPC kuralları, CSV
+// eşleştirmesi, kulüp kapasitesi, pgvector ve hesap silme.
+// Senaryo testidir: bloklar yazıldıkları sırayla çalışır ve öncekilerin
+// bıraktığı veriyi kullanır.
+import assert from 'node:assert/strict';
+import { after, describe, it } from 'node:test';
+
+import { createTestDatabase } from './harness.mjs';
+
+const db = await createTestDatabase();
+const { rows, one, as } = db;
+after(() => db.close());
+
+// ada: ana kullanıcı · bora: kulüp arkadaşı · cem: sonradan katılan · gul: kulüpten ayrılan · hakan: dışarıdan
+const user = {};
+for (const name of ['ada', 'bora', 'cem', 'deniz', 'ece', 'fikret', 'gul', 'hakan']) {
+  user[name] = await db.createUser(`${name}@kafadar.test`);
+}
+
+let club;
+let session;
+let messageId;
+
+const ratingOf = (where) =>
+  one(
+    `select r.rating::float8 as rating, r.source
+       from public.ratings r join public.titles t on t.id = r.title_id
+      where ${where}`,
+  );
+
+describe('genel güvenlik', () => {
+  it('her auth.users kaydı için profil açılır', async () => {
+    assert.equal((await one('select count(*)::int as n from public.profiles')).n, 8);
+  });
+
+  it('public şemasındaki tüm tablolarda RLS açık', async () => {
+    const withoutRls = await rows(`
+      select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`);
+    assert.deepEqual(withoutRls, []);
+  });
+
+  it('SECURITY DEFINER fonksiyonların hepsinde search_path sabit', async () => {
+    const unsafe = await rows(`
+      select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname in ('public', 'private') and p.prosecdef and p.proconfig is null`);
+    assert.deepEqual(unsafe, []);
+  });
+
+  it('chat_messages realtime yayınında', async () => {
+    const published = await rows(`select tablename from pg_publication_tables where pubname = 'supabase_realtime'`);
+    assert.ok(published.some((row) => row.tablename === 'chat_messages'));
+  });
+});
+
+describe('profiller ve kolon yetkileri', () => {
+  it('kendi profilini görür, kulüp arkadaşı olmayanınkini göremez', () =>
+    as(user.ada, async () => {
+      assert.equal((await rows('select id from public.profiles where id = $1', [user.ada])).length, 1);
+      assert.deepEqual(await rows('select id from public.profiles where id = $1', [user.bora]), []);
+    }));
+
+  it('kendi profilini günceller (PostgREST: UPDATE … RETURNING)', () =>
+    as(user.ada, async () => {
+      const updated = await rows(
+        `update public.profiles set username = 'ada.l', display_name = 'Ada' where id = $1 returning id`,
+        [user.ada],
+      );
+      assert.equal(updated.length, 1);
+    }));
+
+  it('yaş doğrulama ve onboarding alanlarını doğrudan yazamaz', () =>
+    as(user.ada, async () => {
+      await assert.rejects(
+        rows('update public.profiles set age_verified_at = now() where id = $1', [user.ada]),
+        /permission denied/,
+      );
+      await assert.rejects(
+        rows('update public.profiles set onboarding_completed_at = now() where id = $1', [user.ada]),
+        /permission denied/,
+      );
+    }));
+
+  it('başkasının profilini güncelleyemez', () =>
+    as(user.ada, async () => {
+      assert.deepEqual(await rows(`update public.profiles set display_name = 'x' where id = $1 returning id`, [user.bora]), []);
+    }));
+
+  it('kullanıcı adı biçimi ve benzersizliği veritabanında da korunur', async () => {
+    await as(user.ada, () =>
+      assert.rejects(
+        rows(`update public.profiles set username = 'Ada Lovelace' where id = $1`, [user.ada]),
+        /profiles_username_check/,
+      ),
+    );
+    await as(user.bora, () =>
+      assert.rejects(rows(`update public.profiles set username = 'ada.l' where id = $1`, [user.bora]), /profiles_username_key/),
+    );
+  });
+});
+
+describe('yaş doğrulama (Faz 1 mock RPC)', () => {
+  it('Faz 2 yöntemi henüz kabul edilmez, kısa belirteç reddedilir', () =>
+    as(user.ada, async () => {
+      await assert.rejects(
+        rows(`select public.submit_age_verification('edevlet', 'edevlet-real-0123456789')`),
+        /UNSUPPORTED_VERIFICATION_METHOD/,
+      );
+      await assert.rejects(rows(`select public.submit_age_verification('edevlet_mock', 'short')`), /INVALID_ASSERTION/);
+    }));
+
+  it('mock doğrulama profile işlenir', () =>
+    as(user.ada, async () => {
+      const { verified_at } = await one(
+        `select public.submit_age_verification('edevlet_mock', 'edevlet-mock-0123456789abcdef') as verified_at`,
+      );
+      assert.ok(verified_at instanceof Date);
+      const profile = await one('select age_verification_method from public.profiles where id = $1', [user.ada]);
+      assert.equal(profile.age_verification_method, 'edevlet_mock');
+    }));
+
+  it('anon rolü RPC çağıramaz', () =>
+    as('anon', () =>
+      assert.rejects(
+        rows(`select public.submit_age_verification('edevlet_mock', 'edevlet-mock-0123456789abcdef')`),
+        /permission denied/,
+      ),
+    ));
+});
+
+describe('katalog ve onboarding havuzu', () => {
+  it('havuzda 48 başlık var', () =>
+    as(user.ada, async () => {
+      assert.equal((await one('select count(*)::int as n from public.titles where onboarding_rank is not null')).n, 48);
+    }));
+
+  it('arama anahtarları Türkçe karakter ve noktalamadan arındırılır', () =>
+    as(user.ada, async () => {
+      const winterSleep = await one('select search_keys from public.titles where onboarding_rank = 8');
+      assert.deepEqual(winterSleep.search_keys, ['kis uykusu', 'winter sleep']);
+      const gora = await one('select search_keys, dedupe_key from public.titles where onboarding_rank = 11');
+      assert.deepEqual(gora, { search_keys: ['g o r a'], dedupe_key: 'g o r a|2004' });
+      // Latin olmayan orijinal ad (千と千尋の神隠し) anahtara girmez
+      const spiritedAway = await one('select search_keys from public.titles where onboarding_rank = 10');
+      assert.deepEqual(spiritedAway.search_keys, ['ruhlarin kacisi', 'spirited away']);
+    }));
+
+  it('istemci kataloğa yazamaz, anon katalogu okuyamaz', async () => {
+    await as(user.ada, () => assert.rejects(rows(`insert into public.titles (title) values ('x')`), /permission denied/));
+    await as('anon', () => assert.rejects(rows('select 1 from public.titles limit 1'), /permission denied/));
+  });
+});
+
+describe('manuel puanlama ve onboarding kuralları', () => {
+  it('supabase-js upsert biçimiyle puan kaydedilir', () =>
+    as(user.ada, async () => {
+      const ids = (await rows('select id from public.titles where onboarding_rank between 1 and 9 order by onboarding_rank')).map(
+        (row) => row.id,
+      );
+      for (const [index, id] of ids.entries()) {
+        // supabase-js upsert: DO UPDATE SET, gönderilen tüm kolonları içerir
+        await rows(
+          `insert into public.ratings (user_id, title_id, rating, source) values ($1, $2, $3, 'manual')
+           on conflict (user_id, title_id) do update set user_id = excluded.user_id, title_id = excluded.title_id,
+             rating = excluded.rating, source = excluded.source returning *`,
+          [user.ada, id, 3 + (index % 3) * 0.5],
+        );
+      }
+      assert.equal((await one('select count(*)::int as n from public.ratings where rating is not null')).n, 9);
+    }));
+
+  it('10 puan olmadan onboarding tamamlanamaz', () =>
+    as(user.ada, () => assert.rejects(rows('select public.complete_onboarding()'), /MIN_RATINGS_REQUIRED/)));
+
+  it('yarım yıldız dışı puan reddedilir', () =>
+    as(user.ada, () =>
+      assert.rejects(
+        rows(
+          `insert into public.ratings (user_id, title_id, rating)
+           values ($1, (select id from public.titles where onboarding_rank = 30), 3.3)`,
+          [user.ada],
+        ),
+        /ratings_rating_check/,
+      ),
+    ));
+
+  it('başkası adına puan yazılamaz', () =>
+    as(user.ada, () =>
+      assert.rejects(
+        rows(
+          `insert into public.ratings (user_id, title_id, rating)
+           values ($1, (select id from public.titles where onboarding_rank = 1), 4)`,
+          [user.bora],
+        ),
+        /row-level security/,
+      ),
+    ));
+});
+
+describe('CSV içe aktarımı (import_ratings)', () => {
+  it('Letterboxd partisini içe aktarır ve istatistik döner', () =>
+    as(user.ada, async () => {
+      const items = [
+        { title: 'The Shawshank Redemption', year: 1994, kind: 'movie', rating: 5, watched_on: '2024-01-03' },
+        { title: 'Winter Sleep', year: 2014, kind: 'movie', rating: 4.5 },
+        { title: 'Kış Uykusu', year: 2014, kind: 'movie', rating: null },
+        { title: 'Parasite', year: 2019, kind: 'movie', rating: 4 },
+        { title: 'Amélie', year: 2001, kind: 'movie', rating: 3.5 },
+        { title: 'G.O.R.A.', year: 2005, kind: 'movie', rating: 2 },
+        { title: 'Spirited Away', year: 2001, kind: 'movie', rating: 4.25 },
+        { title: 'Some Obscure Film', year: 1987, kind: 'movie', rating: 3 },
+        { title: 'Some Obscure Film', year: 1987, kind: 'movie', rating: 3.5, watched_on: '2025-05-01' },
+        { title: 'Bad Rating', year: 3000, kind: 'movie', rating: 7 },
+        { title: '   ', year: 2000, kind: 'movie', rating: 4 },
+      ];
+      const { result } = await one(`select public.import_ratings('letterboxd', $1::jsonb) as result`, [JSON.stringify(items)]);
+      assert.deepEqual(result, { received: 11, saved: 8, rated: 7, created_titles: 2 });
+    }));
+
+  it('mevcut manuel puanın üzerine Letterboxd puanı yazılır', () =>
+    as(user.ada, async () => {
+      assert.deepEqual(await ratingOf('t.onboarding_rank = 1'), { rating: 5, source: 'letterboxd' });
+    }));
+
+  it('alternatif adla eşleşir; puansız tekrar kayıt puanı ezmez', () =>
+    as(user.ada, async () => {
+      assert.equal((await ratingOf('t.onboarding_rank = 8')).rating, 4.5);
+    }));
+
+  it('yıl ±1 toleransı (G.O.R.A. 2005 → 2004)', () =>
+    as(user.ada, async () => {
+      assert.equal((await ratingOf('t.onboarding_rank = 11')).rating, 2);
+    }));
+
+  it('puan en yakın yarım yıldıza yuvarlanır (4.25 → 4.5)', () =>
+    as(user.ada, async () => {
+      assert.equal((await ratingOf('t.onboarding_rank = 10')).rating, 4.5);
+    }));
+
+  it('aksanlı ad eşleşir (Amélie → Amelie)', () =>
+    as(user.ada, async () => {
+      assert.equal((await ratingOf('t.onboarding_rank = 20')).rating, 3.5);
+    }));
+
+  it('tekrar izlemelerde en güncel puan seçilir', () =>
+    as(user.ada, async () => {
+      assert.equal((await ratingOf(`t.title = 'Some Obscure Film'`)).rating, 3.5);
+    }));
+
+  it('geçersiz yıl ve puan boşaltılır', () =>
+    as(user.ada, async () => {
+      assert.equal((await ratingOf(`t.title = 'Bad Rating'`)).rating, null);
+      assert.equal((await one(`select release_year from public.titles where title = 'Bad Rating'`)).release_year, null);
+    }));
+
+  it('puanlı kayıt, daha yeni ama puansız tekrarına tercih edilir', () =>
+    as(user.ada, async () => {
+      const items = [
+        { title: 'Rewatched Film', year: 2001, kind: 'movie', rating: 4, watched_on: '2020-01-01' },
+        { title: 'Rewatched Film', year: 2001, kind: 'movie', rating: null, watched_on: '2024-01-01' },
+      ];
+      await rows(`select public.import_ratings('letterboxd', $1::jsonb)`, [JSON.stringify(items)]);
+      assert.equal((await ratingOf(`t.title = 'Rewatched Film'`)).rating, 4);
+    }));
+
+  it('Netflix "izlendi" kaydı mevcut puanı ve kaynağını korur, diziyi dizi olarak ekler', () =>
+    as(user.ada, async () => {
+      const items = [
+        { title: 'Dark', year: null, kind: 'series', rating: null },
+        { title: 'Başlangıç', year: null, kind: 'movie', rating: null },
+      ];
+      const { result } = await one(`select public.import_ratings('netflix', $1::jsonb) as result`, [JSON.stringify(items)]);
+      assert.deepEqual(result, { received: 2, saved: 2, rated: 0, created_titles: 1 });
+      const inception = await ratingOf('t.onboarding_rank = 4');
+      assert.equal(inception.source, 'manual');
+      assert.notEqual(inception.rating, null);
+      assert.equal((await one(`select kind from public.titles where title = 'Dark'`)).kind, 'series');
+    }));
+
+  it('geçersiz partiler reddedilir', () =>
+    as(user.ada, async () => {
+      const tooMany = JSON.stringify(Array.from({ length: 1001 }, (_, index) => ({ title: `Film ${index}` })));
+      await assert.rejects(rows(`select public.import_ratings('letterboxd', $1::jsonb)`, [tooMany]), /IMPORT_BATCH_TOO_LARGE/);
+      await assert.rejects(rows(`select public.import_ratings('manual', '[]'::jsonb)`), /INVALID_IMPORT_SOURCE/);
+    }));
+
+  it('kurallar sağlanınca onboarding tamamlanır; tekrar çağrı aynı zamanı döner', () =>
+    as(user.ada, async () => {
+      assert.deepEqual(await one('select count(*)::int as total, count(rating)::int as rated from public.ratings'), {
+        total: 16,
+        rated: 14,
+      });
+      const first = await one('select public.complete_onboarding() as completed_at');
+      const second = await one('select public.complete_onboarding() as completed_at');
+      assert.ok(first.completed_at instanceof Date);
+      assert.equal(second.completed_at.getTime(), first.completed_at.getTime());
+    }));
+});
+
+describe('diğer kullanıcının sınırları', () => {
+  it('önce yaş, sonra profil şartı uygulanır', () =>
+    as(user.bora, async () => {
+      await assert.rejects(rows('select public.complete_onboarding()'), /AGE_VERIFICATION_REQUIRED/);
+      await rows(`select public.submit_age_verification('edevlet_mock', 'edevlet-mock-bbbbbbbbbbbbbbbb')`);
+      await assert.rejects(rows('select public.complete_onboarding()'), /PROFILE_INCOMPLETE/);
+    }));
+
+  it('başkasının puanlarını göremez', () =>
+    as(user.bora, async () => {
+      assert.deepEqual(await rows('select 1 from public.ratings where user_id = $1', [user.ada]), []);
+    }));
+});
+
+describe('kulüpler, kapasite ve sohbet', () => {
+  it('kulüpte en fazla 6 aktif üye olur; ayrılan olunca yer açılır', async () => {
+    club = (await one(`insert into public.clubs (name, status, similarity_score) values ('Gece Yarısı Kulübü', 'active', 0.72) returning id`)).id;
+    for (const member of ['ada', 'bora', 'deniz', 'ece', 'fikret', 'gul']) {
+      await rows('insert into public.club_members (club_id, user_id) values ($1, $2)', [club, user[member]]);
+    }
+    await assert.rejects(rows('insert into public.club_members (club_id, user_id) values ($1, $2)', [club, user.cem]), /CLUB_FULL/);
+
+    await rows('update public.club_members set left_at = now() where club_id = $1 and user_id = $2', [club, user.gul]);
+    await rows('insert into public.club_members (club_id, user_id) values ($1, $2)', [club, user.cem]);
+    await assert.rejects(
+      rows('update public.club_members set left_at = null where club_id = $1 and user_id = $2', [club, user.gul]),
+      /CLUB_FULL/,
+    );
+  });
+
+  it('oturum süresi 45–60 dakika olmalı', async () => {
+    session = (
+      await one(
+        `insert into public.club_sessions (club_id, starts_at, duration_minutes, livekit_room)
+         values ($1, now() + interval '2 days', 50, $2) returning id`,
+        [club, `club-${club}`],
+      )
+    ).id;
+    await assert.rejects(
+      rows('insert into public.club_sessions (club_id, starts_at, duration_minutes) values ($1, now(), 90)', [club]),
+      /club_sessions_duration_minutes_check/,
+    );
+  });
+
+  it('üye kulübünü, kulüp arkadaşlarını ve aktif üye listesini görür', () =>
+    as(user.ada, async () => {
+      assert.equal((await rows('select id from public.clubs')).length, 1);
+      assert.deepEqual(await rows('select id from public.profiles where id = any($1::uuid[])', [[user.bora, user.hakan]]), [
+        { id: user.bora },
+      ]);
+      assert.equal((await rows('select 1 from public.club_members where left_at is null')).length, 6);
+    }));
+
+  it('mesaj gönderir; gönderen otomatik atanır ve sahtelenemez', () =>
+    as(user.ada, async () => {
+      const message = await one(
+        `insert into public.chat_messages (club_id, session_id, body)
+         values ($1, $2, 'Finaldeki sahneyi konuşalım mı?') returning id, sender_id, kind`,
+        [club, session],
+      );
+      messageId = message.id;
+      assert.deepEqual({ sender: message.sender_id, kind: message.kind }, { sender: user.ada, kind: 'text' });
+      await assert.rejects(
+        rows(`insert into public.chat_messages (club_id, sender_id, body) values ($1, $2, 'sahte')`, [club, user.bora]),
+        /permission denied/,
+      );
+      await assert.rejects(
+        rows(`insert into public.chat_messages (club_id, kind, body) values ($1, 'system', 'x')`, [club]),
+        /permission denied/,
+      );
+    }));
+
+  it('gönderen mesajını düzenler (edited_at dolar), başkası düzenleyemez', async () => {
+    await as(user.ada, async () => {
+      const edited = await one(`update public.chat_messages set body = 'Finali konuşalım!' where id = $1 returning edited_at`, [
+        messageId,
+      ]);
+      assert.ok(edited.edited_at instanceof Date);
+    });
+    await as(user.bora, async () => {
+      assert.equal((await rows('select id from public.chat_messages')).length, 1);
+      assert.deepEqual(await rows(`update public.chat_messages set body = 'x' where id = $1 returning id`, [messageId]), []);
+    });
+  });
+
+  for (const [name, label] of [
+    ['hakan', 'üye olmayan'],
+    ['gul', 'kulüpten ayrılan'],
+  ]) {
+    it(`${label} kullanıcı kulübü ve mesajları göremez, mesaj gönderemez`, () =>
+      as(user[name], async () => {
+        assert.deepEqual(await rows('select id from public.chat_messages'), []);
+        assert.deepEqual(await rows('select id from public.clubs'), []);
+        await assert.rejects(
+          rows(`insert into public.chat_messages (club_id, body) values ($1, 'selam')`, [club]),
+          /row-level security/,
+        );
+      }));
+  }
+
+  it('mesaj başka kulübün oturumuna bağlanamaz; oturum silinince mesaj kalır', async () => {
+    const otherClub = (await one(`insert into public.clubs (name) values ('Başka Kulüp') returning id`)).id;
+    const otherSession = (await one('insert into public.club_sessions (club_id, starts_at) values ($1, now()) returning id', [otherClub]))
+      .id;
+    await assert.rejects(
+      rows(`insert into public.chat_messages (club_id, session_id, sender_id, body) values ($1, $2, $3, 'x')`, [
+        club,
+        otherSession,
+        user.ada,
+      ]),
+      /chat_messages_session_same_club/,
+    );
+
+    await rows('delete from public.club_sessions where id = $1', [session]);
+    assert.deepEqual(await one('select session_id, club_id from public.chat_messages where id = $1', [messageId]), {
+      session_id: null,
+      club_id: club,
+    });
+  });
+});
+
+describe('engelle / raporla', () => {
+  it('kulüp üyesi bir mesajı raporlayabilir', () =>
+    as(user.bora, async () => {
+      await rows(`insert into public.reports (reported_user_id, message_id, club_id, reason) values ($1, $2, $3, 'spoiler')`, [
+        user.ada,
+        messageId,
+        club,
+      ]);
+    }));
+
+  it('engel ve rapor oluşturulur; gönderen ve durum sunucuda atanır', () =>
+    as(user.ada, async () => {
+      await rows('insert into public.user_blocks (blocked_id) values ($1)', [user.bora]);
+      const report = await one(
+        `insert into public.reports (reported_user_id, club_id, reason, details)
+         values ($1, $2, 'harassment', 'Test') returning reporter_id, status`,
+        [user.bora, club],
+      );
+      assert.deepEqual(report, { reporter_id: user.ada, status: 'open' });
+    }));
+
+  it('kendini engelleyemez, rapor durumunu değiştiremez, yalnızca kendi raporlarını görür', () =>
+    as(user.ada, async () => {
+      await assert.rejects(rows('insert into public.user_blocks (blocked_id) values ($1)', [user.ada]), /user_blocks_not_self/);
+      await assert.rejects(rows(`update public.reports set status = 'resolved'`), /permission denied/);
+      assert.equal((await rows('select 1 from public.reports')).length, 1);
+    }));
+
+  it('başkasının engel kayıtlarını göremez', () =>
+    as(user.bora, async () => {
+      assert.deepEqual(await rows('select 1 from public.user_blocks'), []);
+    }));
+});
+
+describe('pgvector zevk vektörleri', () => {
+  it('istemci taste_vectors tablosuna erişemez', () =>
+    as(user.ada, () => assert.rejects(rows('select 1 from public.taste_vectors'), /permission denied/)));
+
+  it('kosinüs benzerliğine göre en yakın komşuyu bulur', async () => {
+    const vector = (f) => `[${Array.from({ length: 256 }, (_, i) => f(i).toFixed(4)).join(',')}]`;
+    await rows(
+      `insert into public.taste_vectors (user_id, embedding, rated_count) values ($1, $2, 13), ($3, $4, 20), ($5, $6, 15)`,
+      [
+        user.ada,
+        vector((i) => Math.sin(i)),
+        user.bora,
+        vector((i) => Math.sin(i) + 0.1 * Math.cos(3 * i)),
+        user.cem,
+        vector((i) => -Math.sin(i)),
+      ],
+    );
+    const neighbours = await rows(
+      `select user_id from public.taste_vectors where user_id <> $1
+        order by embedding <=> (select embedding from public.taste_vectors where user_id = $1)`,
+      [user.ada],
+    );
+    assert.deepEqual(
+      neighbours.map((row) => row.user_id),
+      [user.bora, user.cem],
+    );
+  });
+});
+
+describe('hesap silme (KVKK)', () => {
+  it('kullanıcının puan, mesaj ve raporları silinir; hakkındaki rapor anonim kalır', async () => {
+    await rows('delete from auth.users where id = $1', [user.ada]);
+    const left = await one(
+      `select
+         (select count(*) from public.ratings where user_id = $1)::int as ratings,
+         (select count(*) from public.chat_messages where sender_id = $1)::int as messages,
+         (select count(*) from public.reports where reporter_id = $1)::int as reports,
+         (select count(*) from public.reports where reported_user_id is null and message_id is null)::int as anonymised_reports`,
+      [user.ada],
+    );
+    assert.deepEqual(left, { ratings: 0, messages: 0, reports: 0, anonymised_reports: 1 });
+  });
+});

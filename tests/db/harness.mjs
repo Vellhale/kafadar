@@ -1,0 +1,83 @@
+// Supabase veritabanını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder.
+// Docker veya yerel Supabase gerekmez: `npm run db:test`
+//
+// Taklit edilenler: anon / authenticated / service_role rolleri, auth şeması ve
+// auth.uid(), Supabase'in public şemasına verdiği varsayılan geniş yetkiler
+// (migration'lar bunları geri almalı) ve supabase_realtime yayını.
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { PGlite } from '@electric-sql/pglite';
+import { vector } from '@electric-sql/pglite-pgvector';
+
+const MIGRATIONS_DIR = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url));
+
+const SUPABASE_SHIM = `
+  create role anon nologin noinherit;
+  create role authenticated nologin noinherit;
+  create role service_role nologin noinherit bypassrls;
+  create schema auth;
+  create schema extensions;
+  grant usage on schema public, extensions, auth to anon, authenticated, service_role;
+
+  create table auth.users (id uuid primary key, email text, created_at timestamptz default now());
+  create function auth.uid() returns uuid language sql stable as $$
+    select coalesce(
+      nullif(current_setting('request.jwt.claim.sub', true), ''),
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+    )::uuid
+  $$;
+  grant execute on function auth.uid() to anon, authenticated, service_role;
+
+  create publication supabase_realtime;
+
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+
+  set search_path to "$user", public, extensions;
+`;
+
+/**
+ * Şemanın uygulandığı yeni bir veritabanı açar. Sorgular varsayılan olarak
+ * süper kullanıcıyla (service_role gibi RLS'siz) çalışır; istemci davranışını
+ * denemek için `as(userId | 'anon', fn)` kullanılır.
+ */
+export async function createTestDatabase() {
+  const pg = new PGlite({ extensions: { vector } });
+  await pg.exec(SUPABASE_SHIM);
+
+  const migrations = readdirSync(MIGRATIONS_DIR)
+    .filter((file) => file.endsWith('.sql'))
+    .sort();
+  for (const file of migrations) {
+    try {
+      await pg.exec(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8'));
+    } catch (error) {
+      throw new Error(`${file} uygulanamadı: ${error.message}`, { cause: error });
+    }
+  }
+
+  const rows = async (sql, params) => (await pg.query(sql, params)).rows;
+  const one = async (sql, params) => (await rows(sql, params))[0];
+
+  /** `fn` içindeki sorguları PostgREST'in yapacağı gibi: oturumdaki kullanıcının rolü ve JWT'siyle çalıştırır. */
+  async function as(who, fn) {
+    await pg.query(`select set_config('request.jwt.claim.sub', $1, false)`, [who === 'anon' ? '' : who]);
+    await pg.exec(`set role ${who === 'anon' ? 'anon' : 'authenticated'}`);
+    try {
+      return await fn();
+    } finally {
+      await pg.exec('reset role');
+    }
+  }
+
+  /** Supabase Auth'un kayıt sırasında yaptığı gibi auth.users'a ekler (profil tetikleyiciyle açılır). */
+  async function createUser(email) {
+    const { id } = await one('insert into auth.users (id, email) values (gen_random_uuid(), $1) returning id', [email]);
+    return id;
+  }
+
+  return { rows, one, as, createUser, close: () => pg.close() };
+}

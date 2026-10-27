@@ -1,0 +1,106 @@
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useUserId } from '@/features/auth/AuthProvider';
+
+import {
+  fetchRatingCandidates,
+  fetchRatingCounts,
+  importRatings,
+  upsertRating,
+  type RatingCandidate,
+  type RatingCounts,
+} from './api';
+import type { ParsedImport } from './csv/types';
+
+export const tasteKeys = {
+  all: ['taste'] as const,
+  user: (userId: string) => ['taste', userId] as const,
+  counts: (userId: string) => ['taste', userId, 'counts'] as const,
+  candidates: (userId: string) => ['taste', userId, 'candidates'] as const,
+};
+
+const RATE_MUTATION_KEY = ['taste', 'rate'] as const;
+
+export function useRatingCounts() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: tasteKeys.counts(userId ?? ''),
+    queryFn: userId ? () => fetchRatingCounts(userId) : skipToken,
+  });
+}
+
+export function useRatingCandidates() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: tasteKeys.candidates(userId ?? ''),
+    queryFn: userId ? () => fetchRatingCandidates(userId) : skipToken,
+  });
+}
+
+type RateInput = { titleId: number; rating: number | null };
+
+/**
+ * Puanı anında (optimistik) uygular. Liste bilerek yeniden çekilmez: CSV'den gelen
+ * puansız başlıklar puanlanınca sorgudan düşer ve satırlar kullanıcının elinin altından kayardı.
+ */
+export function useRateTitle() {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+
+  const applyRating = (uid: string, titleId: number, rating: number | null) => {
+    queryClient.setQueryData<RatingCandidate[]>(tasteKeys.candidates(uid), (list) =>
+      list?.map((candidate) => (candidate.title.id === titleId ? { ...candidate, rating } : candidate)),
+    );
+  };
+  const shiftRatedCount = (uid: string, delta: number) => {
+    if (delta === 0) return;
+    queryClient.setQueryData<RatingCounts>(tasteKeys.counts(uid), (counts) =>
+      counts ? { ...counts, rated: counts.rated + delta } : counts,
+    );
+  };
+
+  return useMutation({
+    mutationKey: RATE_MUTATION_KEY,
+    mutationFn: ({ titleId, rating }: RateInput) => {
+      if (!userId) throw new Error('NOT_AUTHENTICATED');
+      return upsertRating(userId, titleId, rating);
+    },
+    onMutate: async ({ titleId, rating }) => {
+      if (!userId) return undefined;
+      await queryClient.cancelQueries({ queryKey: tasteKeys.user(userId) });
+      const previousRating =
+        queryClient
+          .getQueryData<RatingCandidate[]>(tasteKeys.candidates(userId))
+          ?.find((candidate) => candidate.title.id === titleId)?.rating ?? null;
+      const delta = Number(rating !== null) - Number(previousRating !== null);
+      applyRating(userId, titleId, rating);
+      shiftRatedCount(userId, delta);
+      return { previousRating, delta };
+    },
+    onError: (_error, { titleId }, context) => {
+      if (!userId || !context) return;
+      applyRating(userId, titleId, context.previousRating);
+      shiftRatedCount(userId, -context.delta);
+    },
+    onSettled: () => {
+      // Art arda puanlamalarda sayaç yalnızca son istek bitince sunucudan tazelenir.
+      if (userId && queryClient.isMutating({ mutationKey: RATE_MUTATION_KEY }) === 1) {
+        return queryClient.invalidateQueries({ queryKey: tasteKeys.counts(userId) });
+      }
+    },
+  });
+}
+
+type ImportInput = {
+  parsed: ParsedImport;
+  onProgress?: (done: number, total: number) => void;
+};
+
+export function useImportRatings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ parsed, onProgress }: ImportInput) => importRatings(parsed.source, parsed.items, onProgress),
+    // Onboarding yönlendirmesi sayaçlara bakar: ekranda olmayan sorgular dahil hepsini tazele.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasteKeys.all, refetchType: 'all' }),
+  });
+}

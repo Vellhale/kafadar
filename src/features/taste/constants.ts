@@ -1,0 +1,11 @@
+/** Eşleşme için gereken asgari puan sayısı. `complete_onboarding()` RPC'si de aynı kuralı uygular. */
+export const MIN_RATINGS = 10;
+
+/** `import_ratings()` tek çağrıda en fazla 1000 kayıt kabul eder; istemci daha küçük parçalarla gönderir. */
+export const IMPORT_CHUNK_SIZE = 500;
+
+/** Puanlama ekranında, içe aktarılmış ama puanlanmamış en fazla kaç başlık gösterilir. */
+export const IMPORTED_UNRATED_LIMIT = 40;
+
+/** Seçilebilecek en büyük CSV dosyası (Letterboxd diary.csv bile genellikle 1 MB'ın altındadır). */
+export const MAX_CSV_BYTES = 10 * 1024 * 1024;
