@@ -51,10 +51,11 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm start` | Geliştirme sunucusu |
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
-| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, metin yardımcıları) |
+| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, tarih ve metin yardımcıları) |
 | `npm run db:test` | Şema, uyum ve kulüp kuralı testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
+| `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
 | `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
 | `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
 
@@ -85,6 +86,32 @@ docker exec supabase_db_kafadar psql -U postgres -c "insert into public.chat_mes
 ```
 
 Kendi mesajını silmek, başkasının mesajını raporlamak ya da kişiyi engellemek için mesaja basılı tut. Engeli kişi sayfasındaki **Güvenlik** bölümünden kaldırabilirsin. Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#kulüp-sohbeti)
+
+## Sesli oturumları ayarlamak
+
+1. [cloud.livekit.io](https://cloud.livekit.io)'da ücretsiz bir proje aç (kredi kartı gerekmez). Proje → Settings → API Keys'ten adresi (`wss://…livekit.cloud`), API key'i ve secret'ı al.
+2. `.env.livekit.example` dosyasını `.env.livekit` adıyla kopyala ve doldur. Bu dosya git'e girmez.
+3. Yerel Supabase çalışırken:
+
+   ```bash
+   npm run voice:configure:local
+   ```
+
+Bulut Supabase projesinde aynı değerleri Dashboard → SQL Editor'da bir kez yaz:
+
+```sql
+select vault.create_secret('wss://<proje>.livekit.cloud', 'livekit_url');
+select vault.create_secret('<API key>', 'livekit_api_key');
+select vault.create_secret('<API secret>', 'livekit_api_secret');
+```
+
+Sesli oda Expo Go'da çalışmaz; uygulamanın geliştirme sürümü (development build) gerekir:
+
+1. `npx eas-cli@latest login` ile Expo hesabına gir.
+2. `npx eas-cli@latest build --profile development --platform android`; derleme bitince verilen bağlantıdan APK'yı telefona kur.
+3. `npm start`: `expo-dev-client` kurulu olduğu için geliştirme sürümüne bağlanır (Expo Go ile denemek için terminalde `s`).
+
+Uygulamanın JavaScript'i Metro'dan gelir; yeni bir yerel paket eklenmedikçe yeniden derlemek gerekmez.
 
 ## Claude Code ile tarayıcı kontrolü
 

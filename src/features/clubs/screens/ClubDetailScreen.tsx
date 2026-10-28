@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Avatar, Button, Chip, ErrorView, LoadingView } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
+import { SessionCard } from '@/features/sessions/components/SessionCard';
 import { compatibilityLabel } from '@/features/taste/compatibility';
 import { toUserMessage } from '@/lib/errors';
 import { colors, radius, spacing } from '@/theme';
@@ -18,9 +19,18 @@ type ClubDetailScreenProps = {
   onBack: () => void;
   onOpenPerson: (userId: string) => void;
   onOpenChat: () => void;
+  onScheduleSession: () => void;
+  onJoinSession: (sessionId: string) => void;
 };
 
-export function ClubDetailScreen({ clubId, onBack, onOpenPerson, onOpenChat }: ClubDetailScreenProps) {
+export function ClubDetailScreen({
+  clubId,
+  onBack,
+  onOpenPerson,
+  onOpenChat,
+  onScheduleSession,
+  onJoinSession,
+}: ClubDetailScreenProps) {
   const userId = useUserId();
   const insets = useSafeAreaInsets();
   const club = useClub(clubId);
@@ -121,6 +131,16 @@ export function ClubDetailScreen({ clubId, onBack, onOpenPerson, onOpenChat }: C
         )}
         {actionError ? <AppText tone="danger">{toUserMessage(actionError)}</AppText> : null}
 
+        {data.isMember ? (
+          <SessionCard
+            clubId={clubId}
+            clubActive={data.memberCount >= MIN_ACTIVE_MEMBERS}
+            members={data.members}
+            onSchedule={onScheduleSession}
+            onJoin={onJoinSession}
+          />
+        ) : null}
+
         <View style={styles.section}>
           <AppText variant="overline" tone="muted">
             Üyeler
@@ -155,16 +175,7 @@ export function ClubDetailScreen({ clubId, onBack, onOpenPerson, onOpenChat }: C
         </View>
 
         {data.isMember ? (
-          <>
-            <View style={styles.upcoming}>
-              <Ionicons name="mic-outline" size={22} color={colors.accent} />
-              <AppText variant="bodyStrong">Sesli oturumlar yakında</AppText>
-              <AppText variant="caption" tone="muted">
-                45–60 dakikalık planlı sesli oturumlar sonraki adımda burada olacak.
-              </AppText>
-            </View>
-            <Button title="Kulüpten ayrıl" variant="secondary" loading={leave.isPending} onPress={confirmLeave} />
-          </>
+          <Button title="Kulüpten ayrıl" variant="secondary" loading={leave.isPending} onPress={confirmLeave} />
         ) : null}
       </View>
     </ScrollView>
@@ -237,14 +248,5 @@ const styles = StyleSheet.create({
   },
   memberText: {
     flex: 1,
-  },
-  upcoming: {
-    gap: spacing.sm,
-    padding: spacing.xl,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
 });

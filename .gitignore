@@ -45,3 +45,6 @@ example
 
 # Playwright MCP anlık görüntüleri ve konsol kayıtları
 .playwright-mcp/
+
+# LiveKit anahtarları (Vault'a yazılır, git'e girmez)
+.env.livekit

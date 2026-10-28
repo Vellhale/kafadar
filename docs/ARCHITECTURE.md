@@ -11,7 +11,7 @@ Bu belge Faz 1 (geliştirme / doğrulama prototipi) için kurulan yapıyı ve pr
 | Sunucu durumu | TanStack Query v5 | Önbellek, optimistik puanlama |
 | Doğrulama | Zod 4 | Formlar ve RPC yanıtları |
 | Backend | Supabase: Auth, Postgres 17, RLS, Realtime, pgvector | İş kuralları veritabanında da uygulanır |
-| Sesli oturum | LiveKit Cloud (geliştirici ortamı) | Sesli oturum görevinde eklenecek |
+| Sesli oturum | LiveKit (açık kaynak) | Önce LiveKit Cloud'un ücretsiz planı, büyüyünce kendi sunucumuz; erişim kodu veritabanında imzalanır, istemci SDK'sı development build ister |
 
 ## Klasör yapısı
 
@@ -160,6 +160,21 @@ Kulüp sayfasındaki "Kulüp sohbeti" kartı yalnızca üyelere görünür (`clu
 - **Raporla / engelle:** başkasının mesajına basılı tutunca ya da kişi sayfasındaki "Güvenlik" bölümünden. Rapor nedenleri `report_reason` ile aynıdır ve rapor yalnızca kayda geçer. Engel tek yönlüdür: engelleyen, engellenenin eski ve yeni mesajlarını görmez (sorgu ve Realtime); engel kişi sayfasından kaldırılabilir. Android'deki `Alert` en fazla üç buton gösterdiği ve web'de çalışmadığı için seçenekler `ActionSheet` ile sorulur.
 - **Klavye:** Android'de uygulama kenardan kenara (edge-to-edge) çizildiği için pencere klavyeyle küçülmez; `KeyboardAvoidingView` da konumunu üst bileşene göre hesapladığından başlıklı ekranlarda eksik kalır. `KeyboardAvoidingContainer` (`components/ui`) klavye açıldığı anda kabın penceredeki yerini ölçer ve klavyeyle örtüşen kısım kadar alta boşluk ekler; `Screen` ve sohbet ekranı bunu kullanır. `react-native-keyboard-controller` Expo Go'da olmadığı için kullanılmadı.
 - **Sınır:** mesaj 1–2000 karakter (`MESSAGE_MAX_LENGTH` ↔ CHECK kısıtı).
+
+## Oturum planlama
+
+- Aktif (4–6 üyeli) kulübün üyeleri, kulüp sayfasındaki "Sıradaki oturum" kartından 45 ya da 60 dakikalık sesli oturum planlar (`club/[id]/schedule`). Başlangıç en erken 15 dakika, en geç 30 gün sonra; kulübün aynı anda tek bir yaklaşan oturumu olur (`schedule_session`, kulüp satırını kilitler).
+- Oturumu yalnızca planlayan, başlamadan iptal eder (`cancel_session`). Oturumları yalnızca kulüp üyeleri görür (RLS); istemci tabloya doğrudan yazamaz.
+- "Başlamak üzere" (10 dakika kala), "sürüyor" ve "bitti" durumları zamandan türetilir (`features/sessions/format.ts`). Oda adı (`livekit_room`) oturumla birlikte üretilir; sesli odaya katılma LiveKit adımında eklenecek.
+- Kurallar iki yerde: istemcide `features/sessions/constants.ts`, veritabanında `private.session_rules()` ve CHECK kısıtları (`20261028200000_session_scheduling.sql`).
+
+## Sesli oda (LiveKit)
+
+- **Erişim kodu veritabanında:** üye, oturum penceresinde (başlamadan 10 dk önce → bitiş) `join_session` ile LiveKit adresini ve odaya özel bir erişim kodu alır. Kod HS256 imzalı bir JWT'dir ve pgcrypto ile veritabanında imzalanır (`20261028210000_session_voice_access.sql`). Ayrı bir Edge Function gerekmez; yerelde ~400 MB'lık Edge Runtime imajını indirmek de gerekmez. Kod yalnızca o oturumun odasına girer, yalnızca mikrofon yayınlar (`canPublishSources: microphone`), oturum bitişinden 5 dk sonra geçersizleşir; kimlik kullanıcı kimliği, görünen ad profildeki addır.
+- **Anahtarlar Vault'ta:** `livekit_url`, `livekit_api_key`, `livekit_api_secret` Supabase Vault'ta şifreli durur; istemci rolleri okuyamaz. Yerelde `npm run voice:configure:local` `.env.livekit` dosyasından yazar (değerleri ekrana basmaz).
+- **Maliyet planı:** LiveKit Cloud'un ücretsiz planı (ayda 5.000 dakika, kart istemez) prototipe yeter; 6 kişilik 60 dakikalık oturum yaklaşık 360 dakikadır. Büyüyünce açık kaynak LiveKit sunucusu kendi sunucumuzda çalışır (ör. aylık ~6 €'luk bir sunucu); yalnızca Vault'taki üç değer değişir, uygulama güncellenmez.
+- **Oda ekranı (`club/[id]/room`):** LiveKit React Native SDK'sı (`features/sessions/components/VoiceRoom.tsx`) yalnızca odaya girilirken tembel yüklenir; Expo Go'da yerel WebRTC modülü olmadığı, web'de de SDK çalışmadığı için orada "geliştirme sürümü gerekir" açıklaması gösterilir. Mikrofon izni istenir (reddedilirse dinleyici olarak girilir), ses hoparlörden gelir, konuşanın avatarı yeşil halkayla vurgulanır, kalan süre görünür ve oturum bitince oda kapanır.
+- **Geliştirme sürümü:** SDK Expo Go'da çalışmadığı için `eas.json`'daki `development` profiliyle EAS'ta derlenir. Uygulamanın JavaScript'i yine Metro'dan gelir; yeni bir yerel paket eklenmedikçe yeniden derleme gerekmez.
 
 ## Onboarding akışı
 

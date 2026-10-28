@@ -103,6 +103,7 @@ export type Database = {
         Row: {
           club_id: string;
           created_at: string;
+          created_by: string | null;
           duration_minutes: number;
           ended_at: string | null;
           id: string;
@@ -110,11 +111,13 @@ export type Database = {
           starts_at: string;
           status: Database["public"]["Enums"]["session_status"];
           title_id: number | null;
+          topic: string | null;
         };
         ComputedFields: never;
         Insert: {
           club_id: string;
           created_at?: string;
+          created_by?: string | null;
           duration_minutes?: number;
           ended_at?: string | null;
           id?: string;
@@ -122,10 +125,12 @@ export type Database = {
           starts_at: string;
           status?: Database["public"]["Enums"]["session_status"];
           title_id?: number | null;
+          topic?: string | null;
         };
         Update: {
           club_id?: string;
           created_at?: string;
+          created_by?: string | null;
           duration_minutes?: number;
           ended_at?: string | null;
           id?: string;
@@ -133,6 +138,7 @@ export type Database = {
           starts_at?: string;
           status?: Database["public"]["Enums"]["session_status"];
           title_id?: number | null;
+          topic?: string | null;
         };
         Relationships: [
           {
@@ -140,6 +146,13 @@ export type Database = {
             columns: ["club_id"];
             isOneToOne: false;
             referencedRelation: "clubs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "club_sessions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
           {
@@ -487,6 +500,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      cancel_session: { Args: { p_session_id: string }; Returns: undefined };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
       create_club: { Args: { p_description?: string; p_name: string }; Returns: string };
       get_club: {
@@ -534,9 +548,27 @@ export type Database = {
         Returns: Json;
       };
       join_club: { Args: { p_club_id: string }; Returns: undefined };
+      join_session: {
+        Args: { p_session_id: string };
+        Returns: {
+          ends_at: string;
+          room_name: string;
+          server_url: string;
+          token: string;
+        }[];
+      };
       leave_club: { Args: { p_club_id: string }; Returns: undefined };
       person_compatibility: { Args: { p_user_id: string }; Returns: number };
       rebuild_taste_space: { Args: Record<PropertyKey, never>; Returns: number };
+      schedule_session: {
+        Args: {
+          p_club_id: string;
+          p_duration_minutes?: number;
+          p_starts_at: string;
+          p_topic?: string;
+        };
+        Returns: string;
+      };
       submit_age_verification: {
         Args: {
           p_assertion: string;

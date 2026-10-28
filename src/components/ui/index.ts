@@ -5,6 +5,7 @@ export { AvatarStack } from './AvatarStack';
 export { Badge } from './Badge';
 export { Button, type ButtonProps } from './Button';
 export { Chip } from './Chip';
+export { ChoiceChip } from './ChoiceChip';
 export { KeyboardAvoidingContainer } from './KeyboardAvoidingContainer';
 export { ProgressBar } from './ProgressBar';
 export { Screen } from './Screen';

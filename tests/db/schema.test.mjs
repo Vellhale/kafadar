@@ -3,6 +3,7 @@
 // Senaryo testidir: bloklar yazıldıkları sırayla çalışır ve öncekilerin
 // bıraktığı veriyi kullanır.
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { after, describe, it } from 'node:test';
 
 import { createTestDatabase } from './harness.mjs';
@@ -509,6 +510,152 @@ describe('engelle / raporla', () => {
   it('başkasının engel kayıtlarını göremez', () =>
     as(user.bora, async () => {
       assert.deepEqual(await rows('select 1 from public.user_blocks'), []);
+    }));
+});
+
+describe('oturum planlama', () => {
+  let planned;
+
+  it('başlangıç en erken 15 dakika, en geç 30 gün sonra; süre 45–60 dakika', () =>
+    as(user.ada, async () => {
+      await assert.rejects(rows(`select public.schedule_session($1, now() + interval '5 minutes')`, [club]), /SESSION_TOO_SOON/);
+      await assert.rejects(rows(`select public.schedule_session($1, now() + interval '40 days')`, [club]), /SESSION_TOO_FAR/);
+      await assert.rejects(
+        rows(`select public.schedule_session($1, now() + interval '2 days', 90)`, [club]),
+        /club_sessions_duration_minutes_check/,
+      );
+    }));
+
+  it('aktif kulübün üyesi oturum planlar; oda adı ve planlayan sunucuda atanır', () =>
+    as(user.deniz, async () => {
+      planned = (await one(`select public.schedule_session($1, now() + interval '1 day', 60, '  Tenet konuşuluyor ') as id`, [club])).id;
+      assert.deepEqual(
+        await one(
+          'select duration_minutes, livekit_room, created_by, topic, status::text as status from public.club_sessions where id = $1',
+          [planned],
+        ),
+        { duration_minutes: 60, livekit_room: `kafadar-${planned}`, created_by: user.deniz, topic: 'Tenet konuşuluyor', status: 'scheduled' },
+      );
+    }));
+
+  it('kulübün aynı anda tek yaklaşan oturumu olur', () =>
+    as(user.ada, () =>
+      assert.rejects(rows(`select public.schedule_session($1, now() + interval '3 days', 45)`, [club]), /SESSION_ALREADY_SCHEDULED/),
+    ));
+
+  it('üye olmayan planlayamaz; 4 üyeye ulaşmamış kulüpte oturum planlanamaz', async () => {
+    await as(user.hakan, () =>
+      assert.rejects(rows(`select public.schedule_session($1, now() + interval '1 day')`, [club]), /NOT_CLUB_MEMBER/),
+    );
+    const forming = (await one(`insert into public.clubs (name) values ('Yeni Toplanan') returning id`)).id;
+    for (const member of ['ada', 'bora']) {
+      await rows('insert into public.club_members (club_id, user_id) values ($1, $2)', [forming, user[member]]);
+    }
+    await as(user.ada, () =>
+      assert.rejects(rows(`select public.schedule_session($1, now() + interval '1 day')`, [forming]), /CLUB_NOT_ACTIVE/),
+    );
+  });
+
+  it('oturumları yalnızca üyeler görür; istemci tabloya doğrudan yazamaz', async () => {
+    await as(user.hakan, async () => assert.deepEqual(await rows('select id from public.club_sessions'), []));
+    await as(user.ada, async () => {
+      assert.deepEqual(await rows('select id from public.club_sessions where club_id = $1', [club]), [{ id: planned }]);
+      await assert.rejects(
+        rows(`insert into public.club_sessions (club_id, starts_at) values ($1, now() + interval '1 day')`, [club]),
+        /permission denied/,
+      );
+    });
+  });
+
+  it('oturumu yalnızca planlayan, başlamadan iptal eder; iptalden sonra yenisi planlanır', async () => {
+    await as(user.ada, () => assert.rejects(rows('select public.cancel_session($1)', [planned]), /NOT_SESSION_OWNER/));
+    await as(user.deniz, async () => {
+      await rows('select public.cancel_session($1)', [planned]);
+      await assert.rejects(rows('select public.cancel_session($1)', [planned]), /SESSION_NOT_FOUND/);
+    });
+    assert.equal((await one('select status::text as status from public.club_sessions where id = $1', [planned])).status, 'cancelled');
+
+    const next = await as(user.ada, async () =>
+      (await one(`select public.schedule_session($1, now() + interval '2 days', 45) as id`, [club])).id,
+    );
+    // Başlamış oturum iptal edilemez
+    await rows(`update public.club_sessions set starts_at = now() - interval '10 minutes' where id = $1`, [next]);
+    await as(user.ada, () => assert.rejects(rows('select public.cancel_session($1)', [next]), /SESSION_ALREADY_STARTED/));
+  });
+});
+
+describe('sesli odaya katılma (LiveKit erişim kodu)', () => {
+  const secret = 'test-livekit-secret';
+  let live;
+
+  // Kural dışı zamanlarda oturum açmak için doğrudan (süper kullanıcıyla) eklenir
+  const insertSession = async (startsIn) =>
+    (
+      await one(
+        `with s as (select gen_random_uuid() as id)
+         insert into public.club_sessions (id, club_id, starts_at, duration_minutes, livekit_room, created_by)
+         select s.id, $1, now() + $2::interval, 45, 'kafadar-' || s.id, $3 from s returning id`,
+        [club, startsIn, user.ada],
+      )
+    ).id;
+
+  it('LiveKit ayarları Vault’ta yoksa anlaşılır bir hata verir', async () => {
+    // "oturum planlama"da 10 dakika önce başlamış hâle getirilen oturum
+    live = (await one(`select id from public.club_sessions where club_id = $1 and status = 'scheduled' and starts_at < now()`, [club]))
+      .id;
+    await as(user.ada, () => assert.rejects(rows('select * from public.join_session($1)', [live]), /VOICE_NOT_CONFIGURED/));
+  });
+
+  it('üye, oturum penceresinde odaya özel ve yalnızca mikrofon yayınlayabilen bir kod alır', async () => {
+    await rows(
+      `insert into vault.decrypted_secrets (name, decrypted_secret)
+       values ('livekit_url', 'wss://kafadar-test.livekit.cloud'), ('livekit_api_key', 'APItestkey'), ('livekit_api_secret', $1)`,
+      [secret],
+    );
+    const access = await as(user.ada, () => one('select * from public.join_session($1)', [live]));
+    assert.equal(access.server_url, 'wss://kafadar-test.livekit.cloud');
+    assert.equal(access.room_name, `kafadar-${live}`);
+
+    const [header, payload, signature] = access.token.split('.');
+    assert.equal(signature, createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url'));
+    assert.ok(!/[+/=]/.test(access.token), 'base64url dolgusuz olmalı');
+    assert.equal(JSON.parse(Buffer.from(header, 'base64url').toString()).alg, 'HS256');
+
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    assert.equal(claims.iss, 'APItestkey');
+    assert.equal(claims.sub, user.ada);
+    assert.ok(typeof claims.name === 'string' && claims.name.length > 0);
+    assert.deepEqual(claims.video, {
+      room: `kafadar-${live}`,
+      roomJoin: true,
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: false,
+      canPublishSources: ['microphone'],
+    });
+    assert.ok(claims.nbf <= Date.now() / 1000);
+    assert.ok(Math.abs(claims.exp - (access.ends_at.getTime() / 1000 + 300)) <= 1, 'kod oturum bitişinden 5 dk sonra dolar');
+  });
+
+  it('üye olmayana ve iptal edilmiş oturuma kod verilmez', async () => {
+    await as(user.hakan, () => assert.rejects(rows('select * from public.join_session($1)', [live]), /SESSION_NOT_FOUND/));
+    const cancelled = (await one(`select id from public.club_sessions where club_id = $1 and status = 'cancelled'`, [club])).id;
+    await as(user.deniz, () => assert.rejects(rows('select * from public.join_session($1)', [cancelled]), /SESSION_NOT_FOUND/));
+  });
+
+  it('kod yalnızca başlamadan 10 dakika öncesinden bitişe kadar alınır', async () => {
+    const later = await insertSession('2 hours');
+    const finished = await insertSession('-2 hours');
+    await as(user.ada, async () => {
+      await assert.rejects(rows('select * from public.join_session($1)', [later]), /SESSION_NOT_OPEN/);
+      await assert.rejects(rows('select * from public.join_session($1)', [finished]), /SESSION_ENDED/);
+    });
+  });
+
+  it('istemci LiveKit anahtarlarını ve imzalama fonksiyonlarını okuyamaz', () =>
+    as(user.ada, async () => {
+      await assert.rejects(rows('select * from vault.decrypted_secrets'), /permission denied/);
+      await assert.rejects(rows('select * from private.livekit_settings()'), /permission denied/);
     }));
 });
 

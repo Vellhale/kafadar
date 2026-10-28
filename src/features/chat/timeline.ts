@@ -1,6 +1,8 @@
+import { formatClock, isSameDay, parseTimestamp } from '@/lib/dates';
+
 import type { ChatMessage } from './api';
 import { MESSAGE_GROUP_WINDOW_MS } from './constants';
-import { formatDayLabel, formatMessageTime, isSameDay, parseTimestamp } from './format';
+import { formatDayLabel } from './format';
 
 export type ChatRow =
   | { type: 'day'; key: string; label: string }
@@ -36,7 +38,7 @@ export function buildChatRows(messages: ChatMessage[], myId: string | null, now 
       isMine: message.senderId !== null && message.senderId === myId,
       startsGroup: !older || !continuesGroup(older, message),
       endsGroup: !newer || !continuesGroup(message, newer),
-      time: formatMessageTime(at),
+      time: formatClock(at),
     });
 
     if (!older || !isSameDay(parseTimestamp(older.createdAt), at)) {

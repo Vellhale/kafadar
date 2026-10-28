@@ -1,7 +1,8 @@
 import type { InfiniteData } from '@tanstack/react-query';
 
+import { parseTimestamp } from '@/lib/dates';
+
 import type { ChatMessage } from './api';
-import { parseTimestamp } from './format';
 
 /** Sohbet önbelleği: sayfalar en yeniden eskiye, sayfa parametresi bir önceki sayfanın en eski mesajının zamanı */
 export type MessagePages = InfiniteData<ChatMessage[], string | null>;

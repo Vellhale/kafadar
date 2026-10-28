@@ -3,12 +3,14 @@
 //
 // Taklit edilenler: anon / authenticated / service_role rolleri, auth şeması ve
 // auth.uid(), Supabase'in public şemasına verdiği varsayılan geniş yetkiler
-// (migration'lar bunları geri almalı) ve supabase_realtime yayını.
+// (migration'lar bunları geri almalı), supabase_realtime yayını, extensions
+// şemasındaki pgcrypto ve Vault'un çözülmüş anahtar görünümü.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { vector } from '@electric-sql/pglite-pgvector';
 
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../supabase/migrations/', import.meta.url));
@@ -20,6 +22,11 @@ const SUPABASE_SHIM = `
   create schema auth;
   create schema extensions;
   grant usage on schema public, extensions, auth to anon, authenticated, service_role;
+  create extension pgcrypto schema extensions;
+
+  -- Supabase Vault: gerçekte şifreli tablo + çözülmüş görünüm; istemci rollerine kapalı
+  create schema vault;
+  create table vault.decrypted_secrets (name text primary key, decrypted_secret text not null);
 
   create table auth.users (
     id uuid primary key,
@@ -61,7 +68,7 @@ const SUPABASE_SHIM = `
  * denemek için `as(userId | 'anon', fn)` kullanılır.
  */
 export async function createTestDatabase() {
-  const pg = new PGlite({ extensions: { vector } });
+  const pg = new PGlite({ extensions: { vector, pgcrypto } });
   await pg.exec(SUPABASE_SHIM);
 
   const migrations = readdirSync(MIGRATIONS_DIR)

@@ -11,6 +11,8 @@ export default function ClubRoute() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       onOpenPerson={(personId) => router.push({ pathname: '/person/[id]', params: { id: personId } })}
       onOpenChat={() => router.push({ pathname: '/club/[id]/chat', params: { id } })}
+      onScheduleSession={() => router.push({ pathname: '/club/[id]/schedule', params: { id } })}
+      onJoinSession={(session) => router.push({ pathname: '/club/[id]/room', params: { id, session } })}
     />
   );
 }
