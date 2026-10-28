@@ -9,7 +9,7 @@ import { useClub } from '@/features/clubs/queries';
 import { toUserMessage } from '@/lib/errors';
 import { colors, spacing } from '@/theme';
 
-import { useVoiceAccess } from '../queries';
+import { useUpcomingSession, useVoiceAccess } from '../queries';
 
 // LiveKit yalnızca odaya girilince yüklenir; Expo Go'da yerel WebRTC modülü olmadığı için hiç yüklenmez
 const VoiceRoom = lazy(() => import('../components/VoiceRoom'));
@@ -25,8 +25,10 @@ type VoiceRoomScreenProps = {
 
 export function VoiceRoomScreen({ clubId, sessionId, onLeave }: VoiceRoomScreenProps) {
   const club = useClub(clubId);
+  const upcoming = useUpcomingSession(clubId);
   const access = useVoiceAccess(sessionId, { enabled: VOICE_SUPPORTED });
   const [ended, setEnded] = useState(false);
+  const film = upcoming.data?.id === sessionId ? upcoming.data.film : null;
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
@@ -38,8 +40,8 @@ export function VoiceRoomScreen({ clubId, sessionId, onLeave }: VoiceRoomScreenP
           <AppText variant="bodyStrong" numberOfLines={1}>
             {club.data?.name ?? 'Kulüp'}
           </AppText>
-          <AppText variant="caption" tone="muted">
-            Sesli oturum
+          <AppText variant="caption" tone="muted" numberOfLines={1}>
+            {film ? `Sesli oturum · ${film.title}` : 'Sesli oturum'}
           </AppText>
         </View>
       </View>

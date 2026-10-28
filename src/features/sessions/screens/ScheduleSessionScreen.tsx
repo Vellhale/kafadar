@@ -1,12 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, ChoiceChip, Screen, TextField } from '@/components/ui';
+import { Poster } from '@/features/taste/components/Poster';
+import { formatTitleDetails } from '@/features/taste/format';
 import { toUserMessage } from '@/lib/errors';
 import { useNow } from '@/lib/useNow';
 import { colors, radius, spacing } from '@/theme';
 
+import type { SessionFilm } from '../api';
+import { FilmPicker } from '../components/FilmPicker';
 import { SESSION_DEFAULT_SLOT, SESSION_DURATIONS, SESSION_JOIN_EARLY_MINUTES, SESSION_TOPIC_MAX_LENGTH } from '../constants';
 import { formatSessionDay, formatTimeRange } from '../format';
 import { useScheduleSession } from '../queries';
@@ -24,6 +28,9 @@ export function ScheduleSessionScreen({ clubId, onScheduled }: ScheduleSessionSc
   const [startsAt, setStartsAt] = useState<number | null>(null);
   const [duration, setDuration] = useState<number>(SESSION_DURATIONS[SESSION_DURATIONS.length - 1]);
   const [topic, setTopic] = useState('');
+  const [film, setFilm] = useState<SessionFilm | null>(null);
+  const [pickingFilm, setPickingFilm] = useState(false);
+  const filmDetails = film ? formatTitleDetails(film) : '';
 
   // Seçim geçersizleşirse (gün değişti, saat geçti) varsayılana döner: ilk uygun gün, akşam 21:00 ya da ilk uygun saat
   const days = buildDayOptions(now);
@@ -37,7 +44,7 @@ export function ScheduleSessionScreen({ clubId, onScheduled }: ScheduleSessionSc
 
   const submit = () => {
     schedule.mutate(
-      { clubId, startsAt: time.startsAt, durationMinutes: duration, topic: topic.trim() || null },
+      { clubId, startsAt: time.startsAt, durationMinutes: duration, topic: topic.trim() || null, titleId: film?.id ?? null },
       { onSuccess: onScheduled },
     );
   };
@@ -65,6 +72,11 @@ export function ScheduleSessionScreen({ clubId, onScheduled }: ScheduleSessionSc
           <AppText tone="muted">
             {formatTimeRange(time.startsAt, duration)} · {duration} dk
           </AppText>
+          {film ? (
+            <AppText variant="caption" tone="accent" numberOfLines={1}>
+              Film: {film.title}
+            </AppText>
+          ) : null}
           {topic.trim() ? (
             <AppText variant="caption" tone="accent" numberOfLines={1}>
               “{topic.trim()}”
@@ -72,6 +84,47 @@ export function ScheduleSessionScreen({ clubId, onScheduled }: ScheduleSessionSc
           ) : null}
         </View>
       </View>
+
+      <Section title="Film">
+        {film ? (
+          <View style={styles.filmCard}>
+            <Poster title={film} width={44} />
+            <View style={styles.filmText}>
+              <AppText variant="bodyStrong" numberOfLines={2}>
+                {film.title}
+              </AppText>
+              {filmDetails ? (
+                <AppText variant="caption" tone="muted" numberOfLines={1}>
+                  {filmDetails}
+                </AppText>
+              ) : null}
+            </View>
+            <Button title="Değiştir" variant="secondary" size="sm" onPress={() => setPickingFilm(true)} />
+            <Pressable
+              onPress={() => setFilm(null)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Filmi kaldır">
+              <Ionicons name="close" size={20} color={colors.textSubtle} />
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => setPickingFilm(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Film seç"
+            style={({ pressed }) => [styles.filmCard, styles.filmEmpty, pressed && styles.pressed]}>
+            <Ionicons name="film-outline" size={24} color={colors.accent} />
+            <View style={styles.filmText}>
+              <AppText variant="bodyStrong">Film seç</AppText>
+              <AppText variant="caption" tone="muted">
+                Herkes oturumdan önce kendi zamanında izler (isteğe bağlı)
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.textSubtle} />
+          </Pressable>
+        )}
+      </Section>
 
       <Section title="Gün">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
@@ -126,6 +179,8 @@ export function ScheduleSessionScreen({ clubId, onScheduled }: ScheduleSessionSc
         Oturum kulüp sayfasında görünür. Sesli odaya başlamadan {SESSION_JOIN_EARLY_MINUTES} dakika önce girilebilir;
         kulübün aynı anda tek bir planlı oturumu olur.
       </AppText>
+
+      <FilmPicker visible={pickingFilm} onSelect={setFilm} onClose={() => setPickingFilm(false)} />
     </Screen>
   );
 }
@@ -166,6 +221,27 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.sm,
+  },
+  filmCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  filmEmpty: {
+    borderStyle: 'dashed',
+    paddingVertical: spacing.lg,
+  },
+  filmText: {
+    flex: 1,
+    gap: 2,
+  },
+  pressed: {
+    backgroundColor: colors.surfaceRaised,
   },
   row: {
     flexDirection: 'row',

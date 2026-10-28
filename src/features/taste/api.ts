@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database.types';
 
-import { IMPORT_CHUNK_SIZE, IMPORTED_UNRATED_LIMIT } from './constants';
+import { IMPORT_CHUNK_SIZE, IMPORTED_UNRATED_LIMIT, TITLE_SEARCH_LIMIT } from './constants';
 import type { ImportItem, ImportSource } from './csv/types';
 
 export type Title = Tables<'titles'>;
@@ -99,6 +99,27 @@ export async function fetchMyTopTitles(userId: string): Promise<RatedTitle[]> {
     .limit(12);
   if (error) throw error;
   return data.flatMap(({ rating, titles }) => (rating !== null ? [{ title: titles, rating }] : []));
+}
+
+/** Onboarding havuzundaki popüler başlıklar (aramadan önce gösterilen liste). */
+export async function fetchPoolTitles(): Promise<Title[]> {
+  const { data, error } = await supabase.from('titles').select('*').not('onboarding_rank', 'is', null).order('onboarding_rank');
+  if (error) throw error;
+  return data;
+}
+
+/** Katalogda arama: Türkçe karakter ve aksan duyarsız, tam eşleşme önce (`search_titles`). */
+export async function searchTitles(query: string): Promise<Title[]> {
+  const { data, error } = await supabase.rpc('search_titles', { p_query: query, p_limit: TITLE_SEARCH_LIMIT });
+  if (error) throw error;
+  return data;
+}
+
+/** Kataloğa film ekler; aynı ad ve yıl zaten varsa onun kimliğini döner (`add_title`). */
+export async function addTitle(title: string): Promise<number> {
+  const { data, error } = await supabase.rpc('add_title', { p_title: title });
+  if (error) throw error;
+  return data;
 }
 
 /** Puan verir ya da (rating = null) puanı kaldırır; satır "izlendi" olarak kalır. */

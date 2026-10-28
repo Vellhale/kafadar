@@ -1,16 +1,20 @@
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useUserId } from '@/features/auth/AuthProvider';
 
 import {
+  addTitle,
   fetchMyTopTitles,
+  fetchPoolTitles,
   fetchRatingCandidates,
   fetchRatingCounts,
   importRatings,
+  searchTitles,
   upsertRating,
   type RatingCandidate,
   type RatingCounts,
 } from './api';
+import { TITLE_SEARCH_MIN_LENGTH } from './constants';
 import type { ParsedImport } from './csv/types';
 
 export const tasteKeys = {
@@ -21,7 +25,35 @@ export const tasteKeys = {
   top: (userId: string) => ['taste', userId, 'top'] as const,
 };
 
+/** Katalog sorguları kullanıcıya göre değişmez. */
+export const titleKeys = {
+  all: ['titles'] as const,
+  pool: ['titles', 'pool'] as const,
+  search: (query: string) => ['titles', 'search', query] as const,
+};
+
 const RATE_MUTATION_KEY = ['taste', 'rate'] as const;
+
+export function usePoolTitles() {
+  return useQuery({ queryKey: titleKeys.pool, queryFn: fetchPoolTitles, staleTime: Infinity });
+}
+
+/** Kısa aramada sorgu çalışmaz; yazarken önceki sonuçlar ekranda kalır. */
+export function useTitleSearch(query: string) {
+  return useQuery({
+    queryKey: titleKeys.search(query),
+    queryFn: query.length >= TITLE_SEARCH_MIN_LENGTH ? () => searchTitles(query) : skipToken,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAddTitle() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: addTitle,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: titleKeys.all }),
+  });
+}
 
 export function useRatingCounts() {
   const userId = useUserId();

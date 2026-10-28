@@ -1,12 +1,15 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useUserId } from '@/features/auth/AuthProvider';
+import { upsertRating } from '@/features/taste/api';
+import { tasteKeys } from '@/features/taste/queries';
 
-import { cancelSession, fetchUpcomingSession, fetchVoiceAccess, scheduleSession } from './api';
+import { cancelSession, fetchSessionWatchers, fetchUpcomingSession, fetchVoiceAccess, scheduleSession } from './api';
 
 export const sessionKeys = {
   all: (userId: string) => ['sessions', userId] as const,
   upcoming: (userId: string, clubId: string) => ['sessions', userId, clubId, 'upcoming'] as const,
+  watchers: (userId: string, sessionId: string) => ['sessions', userId, 'watchers', sessionId] as const,
   voice: (userId: string, sessionId: string) => ['sessions', userId, 'voice', sessionId] as const,
 };
 
@@ -32,6 +35,15 @@ export function useUpcomingSession(clubId: string, { enabled = true }: { enabled
   });
 }
 
+/** Oturumun filmini izlemiş üyelerin kimlikleri */
+export function useSessionWatchers(sessionId: string) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: sessionKeys.watchers(userId ?? '', sessionId),
+    queryFn: userId ? () => fetchSessionWatchers(sessionId) : skipToken,
+  });
+}
+
 function useInvalidateSessions() {
   const userId = useUserId();
   const queryClient = useQueryClient();
@@ -46,4 +58,21 @@ export function useScheduleSession() {
 export function useCancelSession() {
   const invalidate = useInvalidateSessions();
   return useMutation({ mutationFn: cancelSession, onSuccess: invalidate });
+}
+
+/** "İzledim": film kullanıcının puanlarına (isteğe bağlı puanla) eklenir; izleyenler ve zevk profili tazelenir. */
+export function useMarkWatched() {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ titleId, rating }: { titleId: number; rating: number | null }) => {
+      if (!userId) throw new Error('NOT_AUTHENTICATED');
+      return upsertRating(userId, titleId, rating);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: sessionKeys.all(userId ?? '') }),
+        queryClient.invalidateQueries({ queryKey: tasteKeys.user(userId ?? '') }),
+      ]),
+  });
 }

@@ -32,7 +32,7 @@ kafadar/
 │   │   ├── discover/             # Keşfet akışı: sana benzeyen kafadarlar + önerilen kulüpler
 │   │   ├── clubs/                # Açık kulüpler: kur, katıl, ayrıl; kulüp sayfası, Kulüplerim
 │   │   ├── chat/                 # Kulüp sohbeti: Realtime, iyimser gönderim, sayfalama, silme
-│   │   ├── sessions/             # Oturum planlama ve LiveKit sesli oda
+│   │   ├── sessions/             # Oturum planlama, oturumun filmi ve LiveKit sesli oda
 │   │   ├── premium/              # Plus / VIP, kulüp yükseltmesi, özel kulüpler, reklam ödülü (Faz 1: ödeme simülasyonu)
 │   │   ├── moderation/           # Raporla / engelle (Faz 1: yalnızca kayıt)
 │   │   └── people/               # Benzer kişiler ve herkese açık kişi sayfası
@@ -90,7 +90,7 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 | `taste_vectors` | Uyum girdisi | Taban çizgisinden sapma vektörü + HNSW kosinüs indeksi. Puan eklenince, değişince ya da silinince tetikleyiciyle yenilenir. İstemci erişemez. |
 | `taste_anchors` | Vektör boyutları | Boyut → başlık. İlk 48'i onboarding havuzu; boşlar popüler başlıklarla dolar, mevcutlar yeniden sıralanmaz. |
 | `clubs` + `club_members` | Kulüpler (4–6 kişi) | Herkes kurabilir (`created_by` kurucudur) ve katılabilir. Durum üye sayısından türetilir, en fazla 6 aktif üye tetikleyiciyle garanti (bkz. [Kulüp kuralları](#kulüp-kuralları)). Ayrılanlar `left_at` ile tutulur, yeniden katılabilir. |
-| `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`. |
+| `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`, isteğe bağlı film (`title_id`, bkz. [Oturum planlama](#oturum-planlama)). |
 | `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), kimliği istemci üretebilir (iyimser gönderim), Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). Silinen mesajın metni sunucuda boşaltılır; engellediğin kişinin mesajları sana gelmez (bkz. [Kulüp sohbeti](#kulüp-sohbeti)). |
 | `user_blocks`, `reports` | Moderasyon kayıtları | Engel tek yönlü gizler: engelleyen, engellenenin mesajlarını görmez. Engelli çiftler aynı kulübe katılamaz; öneri ve benzer kişi listeleri engellenenleri göstermez. Raporlar Faz 1'de yalnızca kayda geçer. |
 | `ad_rewards` | Reklam ödülü | Kişi başı tek satır (birincil anahtar `user_id`): ödüllü reklamla kazanılan +1 kulüp hakkı. Faz 1'de kaynak `ad_mock`. İstemci yalnızca kendi satırını okur; yazma `claim_ad_reward` ile (bkz. [Premium ve reklam ödülü](#premium-ve-reklam-ödülü)). |
@@ -99,8 +99,8 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 
 - Tüm tablolarda RLS açık; `anon` rolü hiçbir tabloya erişemez.
 - **Kolon yetkileri:** istemci `profiles` içinde yalnızca `username`, `display_name`, `bio`, `avatar_url` alanlarını güncelleyebilir. `age_verified_at` ve `onboarding_completed_at` yalnızca RPC'lerle değişir.
-- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; reklam ödülü için `claim_ad_reward` (Faz 1 mock). Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
-- **Görünürlük:** Keşfet akışı için onboarding'i bitmiş profiller, arşivlenmemiş kulüpler ve aktif üyelikler oturum açmış herkese görünür. Puanlar ve zevk vektörleri yalnızca sahibine açıktır; kullanıcı başkalarının puanını değil, yalnızca kendisiyle olan uyumu RPC'lerden alır. Kulüp sohbetini yalnızca aktif üyeler okur ve yazar.
+- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock). Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
+- **Görünürlük:** Keşfet akışı için onboarding'i bitmiş profiller, arşivlenmemiş kulüpler ve aktif üyelikler oturum açmış herkese görünür. Puanlar ve zevk vektörleri yalnızca sahibine açıktır; kullanıcı başkalarının puanını değil, yalnızca kendisiyle olan uyumu RPC'lerden alır. Kulüp sohbetini yalnızca aktif üyeler okur ve yazar. Oturumun filmini kimin izlediği (puanı değil) kulüp üyelerine görünür.
 - RLS yardımcı fonksiyonları API'ye kapalı `private` şemasındadır.
 - Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır.
 
@@ -171,6 +171,8 @@ Kulüp sayfasındaki "Kulüp sohbeti" kartı yalnızca üyelere görünür (`clu
 - Oturumu yalnızca planlayan, başlamadan iptal eder (`cancel_session`). Oturumları yalnızca kulüp üyeleri görür (RLS); istemci tabloya doğrudan yazamaz.
 - "Başlamak üzere" (10 dakika kala), "sürüyor" ve "bitti" durumları zamandan türetilir (`features/sessions/format.ts`). Oda adı (`livekit_room`) oturumla birlikte üretilir; odaya katılma: [Sesli oda](#sesli-oda-livekit).
 - Kurallar iki yerde: istemcide `features/sessions/constants.ts`, veritabanında `private.session_rules()` ve CHECK kısıtları (`20261028200000_session_scheduling.sql`).
+- **Oturumun filmi:** planlarken isteğe bağlı olarak kulübün oturumdan önce izleyeceği film seçilir (`20261029120000_session_films.sql`). Önce popüler filmler (onboarding havuzu) listelenir. Arama Türkçe karakter, aksan ve noktalamadan bağımsızdır (`search_titles`); istemcideki `normalizeTitle`, sunucudaki `private.normalize_title` ile aynıdır. Film katalogda yoksa adıyla eklenir (`add_title`; aynı ad ve yıl ikinci kez eklenmez). Yazılan adla başlayan bir film varsa ekleme önerilmez. Posterler ve TMDB eşleştirmesi Faz 2'dedir.
+- **Kim izledi:** "izledi" bilgisi `ratings` tablosundan gelir. O filme puan veren ya da "izlendi" kaydı olan üye (Letterboxd / Netflix içe aktarımı dahil) kendiliğinden izlemiş sayılır. Oturum kartındaki "İzledim" filmi isteğe bağlı puanla `ratings`'e yazar; puan zevk profiline ve uyuma katılır. `get_session_watchers` yalnızca kulüp üyelerine ve yalnızca kullanıcı kimliklerini döner: kimin izlediği görünür, puanlar gizli kalır. Film adı sesli odanın başlığında da görünür.
 
 ## Sesli oda (LiveKit)
 

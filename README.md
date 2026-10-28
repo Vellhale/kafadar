@@ -51,8 +51,8 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm start` | Geliştirme sunucusu |
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
-| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, premium fiyat ve abonelik hesapları, tarih ve metin yardımcıları) |
-| `npm run db:test` | Şema, uyum, kulüp kuralı ve reklam ödülü testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, başlık eşleştirme, premium fiyat ve abonelik hesapları, tarih ve metin yardımcıları) |
+| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi ve reklam ödülü testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
 | `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
@@ -87,6 +87,12 @@ docker exec supabase_db_kafadar psql -U postgres -c "insert into public.chat_mes
 ```
 
 Kendi mesajını silmek, başkasının mesajını raporlamak ya da kişiyi engellemek için mesaja basılı tut. Engeli kişi sayfasındaki **Güvenlik** bölümünden kaldırabilirsin. Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#kulüp-sohbeti)
+
+## Oturum planlamak
+
+Aktif (4–6 üyeli) kulübün sayfasındaki **Sıradaki oturum** kartından gün, saat ve süre seçilir. **Film seç** ile kulübün oturumdan önce izleyeceği film eklenebilir. Popüler filmlerden seçebilir ya da katalogda arayabilirsin; Türkçe karakter yazmak gerekmez ("kis uykusu" yeterli). Film katalogda yoksa adıyla eklenir.
+
+Oturum kartında filmi kulüpten kimlerin izlediği görünür. Daha önce puanladığın ya da Letterboxd / Netflix geçmişinde olan film kendiliğinden "izlendi" sayılır. **İzledim** ile filmi istersen puanlayarak işaretlersin; puanın kulüp arkadaşlarına görünmez, uyum hesabına katılır.
 
 ## Sesli oturumları ayarlamak
 

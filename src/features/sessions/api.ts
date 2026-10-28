@@ -1,8 +1,12 @@
+import type { Title } from '@/features/taste/api';
 import { parseTimestamp } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 
 import { SESSION_DURATIONS } from './constants';
 import { sessionEnd } from './format';
+
+/** Kulübün oturumdan önce izleyip konuşacağı film */
+export type SessionFilm = Pick<Title, 'id' | 'title' | 'original_title' | 'release_year' | 'poster_url' | 'kind'>;
 
 export type ClubSession = {
   id: string;
@@ -11,6 +15,7 @@ export type ClubSession = {
   startsAt: number;
   durationMinutes: number;
   topic: string | null;
+  film: SessionFilm | null;
   createdBy: string | null;
 };
 
@@ -21,7 +26,7 @@ export async function fetchUpcomingSession(clubId: string): Promise<ClubSession 
   const now = Date.now();
   const { data, error } = await supabase
     .from('club_sessions')
-    .select('id, club_id, starts_at, duration_minutes, topic, created_by')
+    .select('id, club_id, starts_at, duration_minutes, topic, created_by, film:titles(id, title, original_title, release_year, poster_url, kind)')
     .eq('club_id', clubId)
     .in('status', ['scheduled', 'live'])
     // Daha erken başlamış olanlar en uzun oturum süresi içinde çoktan bitmiştir
@@ -37,6 +42,7 @@ export async function fetchUpcomingSession(clubId: string): Promise<ClubSession 
       startsAt: parseTimestamp(row.starts_at),
       durationMinutes: row.duration_minutes,
       topic: row.topic,
+      film: row.film,
       createdBy: row.created_by,
     }),
   );
@@ -48,18 +54,33 @@ export type ScheduleSessionInput = {
   startsAt: number;
   durationMinutes: number;
   topic: string | null;
+  titleId: number | null;
 };
 
 /** Oturumu planlar; kuralları (aktif kulüp, zaman aralığı, tek yaklaşan oturum) sunucu uygular. */
-export async function scheduleSession({ clubId, startsAt, durationMinutes, topic }: ScheduleSessionInput): Promise<string> {
+export async function scheduleSession({
+  clubId,
+  startsAt,
+  durationMinutes,
+  topic,
+  titleId,
+}: ScheduleSessionInput): Promise<string> {
   const { data, error } = await supabase.rpc('schedule_session', {
     p_club_id: clubId,
     p_starts_at: new Date(startsAt).toISOString(),
     p_duration_minutes: durationMinutes,
     p_topic: topic ?? undefined,
+    p_title_id: titleId ?? undefined,
   });
   if (error) throw error;
   return data;
+}
+
+/** Oturumun filmini izlemiş (puanlamış ya da "izlendi" kaydı olan) aktif üyeler; puanlar dönmez. */
+export async function fetchSessionWatchers(sessionId: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc('get_session_watchers', { p_session_id: sessionId });
+  if (error) throw error;
+  return data.map((row) => row.user_id);
 }
 
 export async function cancelSession(sessionId: string): Promise<void> {

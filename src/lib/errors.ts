@@ -27,6 +27,9 @@ const MESSAGES: Record<string, string> = {
   SESSION_NOT_OPEN: 'Odaya oturum başlamadan 10 dakika önce girilebilir.',
   SESSION_ENDED: 'Bu oturum sona erdi.',
   VOICE_NOT_CONFIGURED: 'Sesli oda henüz ayarlanmadı (LiveKit anahtarları eksik).',
+  TITLE_NOT_FOUND: 'Film katalogda bulunamadı.',
+  INVALID_TITLE: 'Film adını kontrol et.',
+  INVALID_TITLE_YEAR: 'Yapım yılı geçersiz.',
   // Supabase Auth hata kodları
   invalid_credentials: 'E-posta veya şifre hatalı.',
   user_already_exists: 'Bu e-postayla kayıtlı bir hesap zaten var.',

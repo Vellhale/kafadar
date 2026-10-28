@@ -14,6 +14,7 @@ import { colors, radius, spacing } from '@/theme';
 import { SESSION_JOIN_EARLY_MINUTES } from '../constants';
 import { formatSessionCountdown, formatSessionDay, formatTimeRange, sessionPhase } from '../format';
 import { useCancelSession, useUpcomingSession } from '../queries';
+import { SessionFilmRow } from './SessionFilmRow';
 
 type SessionCardProps = {
   clubId: string;
@@ -83,6 +84,7 @@ export function SessionCard({ clubId, clubActive, members, onSchedule, onJoin }:
           />
         }
       />
+      {session.film ? <SessionFilmRow sessionId={session.id} film={session.film} members={members} /> : null}
       {session.topic ? <AppText variant="bodyStrong">“{session.topic}”</AppText> : null}
       <AppText variant="caption" tone="muted">
         {formatTimeRange(session.startsAt, session.durationMinutes)} · {session.durationMinutes} dk · {createdByLabel}
@@ -91,7 +93,8 @@ export function SessionCard({ clubId, clubActive, members, onSchedule, onJoin }:
         <Button title="Sesli odaya katıl" onPress={() => onJoin(session.id)} />
       ) : (
         <AppText variant="caption" tone="subtle">
-          Sesli odaya başlamadan {SESSION_JOIN_EARLY_MINUTES} dakika önce girebilirsin.
+          {session.film ? 'Filmi oturumdan önce kendi zamanında izle. ' : ''}Sesli odaya başlamadan{' '}
+          {SESSION_JOIN_EARLY_MINUTES} dakika önce girebilirsin.
         </AppText>
       )}
       {cancel.error ? (

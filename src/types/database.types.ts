@@ -527,6 +527,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_title: { Args: { p_release_year?: number; p_title: string }; Returns: number };
       cancel_session: { Args: { p_session_id: string }; Returns: undefined };
       claim_ad_reward: { Args: Record<PropertyKey, never>; Returns: number };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
@@ -561,6 +562,12 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      get_session_watchers: {
+        Args: { p_session_id: string };
+        Returns: {
+          user_id: string;
+        }[];
+      };
       get_similar_people: {
         Args: { p_limit?: number };
         Returns: {
@@ -593,9 +600,33 @@ export type Database = {
           p_club_id: string;
           p_duration_minutes?: number;
           p_starts_at: string;
+          p_title_id?: number;
           p_topic?: string;
         };
         Returns: string;
+      };
+      search_titles: {
+        Args: { p_limit?: number; p_query: string };
+        Returns: {
+          alt_titles: string[];
+          created_at: string;
+          dedupe_key: string;
+          id: number;
+          kind: Database["public"]["Enums"]["title_kind"];
+          onboarding_rank: number | null;
+          original_title: string | null;
+          poster_url: string | null;
+          release_year: number | null;
+          search_keys: string[];
+          title: string;
+          tmdb_id: number | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "titles";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       submit_age_verification: {
         Args: {

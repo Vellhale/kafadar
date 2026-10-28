@@ -9,3 +9,7 @@ export const IMPORTED_UNRATED_LIMIT = 40;
 
 /** Seçilebilecek en büyük CSV dosyası (Letterboxd diary.csv bile genellikle 1 MB'ın altındadır). */
 export const MAX_CSV_BYTES = 10 * 1024 * 1024;
+
+/** Katalog araması bu kadar harften sonra başlar; `search_titles()` en fazla 50 sonuç döner. */
+export const TITLE_SEARCH_MIN_LENGTH = 2;
+export const TITLE_SEARCH_LIMIT = 20;

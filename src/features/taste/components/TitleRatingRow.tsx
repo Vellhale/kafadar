@@ -4,6 +4,7 @@ import { AppText } from '@/components/ui';
 import { spacing } from '@/theme';
 
 import type { RatingCandidate } from '../api';
+import { formatTitleDetails } from '../format';
 
 import { Poster } from './Poster';
 import { RatingStars } from './RatingStars';
@@ -15,13 +16,7 @@ type TitleRatingRowProps = {
 
 export function TitleRatingRow({ candidate, onRate }: TitleRatingRowProps) {
   const { title, rating } = candidate;
-  const details = [
-    title.kind === 'series' ? 'Dizi' : null,
-    title.release_year,
-    title.original_title && title.original_title !== title.title ? title.original_title : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const details = formatTitleDetails(title);
 
   return (
     <View style={styles.row}>
