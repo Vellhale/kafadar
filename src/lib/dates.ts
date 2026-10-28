@@ -46,6 +46,23 @@ export function addDays(timestamp: number, days: number): number {
   return date.getTime();
 }
 
+/** Takvimde `months` ay sonrası; gün o ayda yoksa ayın son gününe çekilir (31 Ocak + 1 ay → 28/29 Şubat) */
+export function addMonths(timestamp: number, months: number): number {
+  const date = new Date(timestamp);
+  const day = date.getDate();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + months);
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  date.setDate(Math.min(day, lastDay));
+  return date.getTime();
+}
+
+/** "29 Ekim 2026" */
+export function formatDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
 export function isSameDay(a: number, b: number): boolean {
   return startOfDay(a) === startOfDay(b);
 }

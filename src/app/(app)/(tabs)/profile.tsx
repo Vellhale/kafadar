@@ -8,6 +8,8 @@ export default function MyProfileRoute() {
       onEditProfile={() => router.push('/edit-profile')}
       onEditRatings={() => router.push('/my-ratings')}
       onOpenClubs={() => router.navigate('/clubs')}
+      onOpenPremium={() => router.push('/premium')}
+      onManageMembership={() => router.push('/premium/manage')}
     />
   );
 }

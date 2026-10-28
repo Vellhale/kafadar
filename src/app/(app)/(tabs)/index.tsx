@@ -9,6 +9,9 @@ export default function DiscoverRoute() {
       onOpenPerson={(id) => router.push({ pathname: '/person/[id]', params: { id } })}
       onCreateClub={() => router.push('/club/new')}
       onOpenProfile={() => router.navigate('/profile')}
+      onOpenPrivateClub={(id) => router.push({ pathname: '/premium/private/[id]', params: { id } })}
+      onWatchAd={() => router.push('/premium/reward')}
+      onSeePlans={() => router.push('/premium')}
     />
   );
 }

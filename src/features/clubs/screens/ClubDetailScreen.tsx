@@ -4,9 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Avatar, Button, Chip, ErrorView, LoadingView } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
+import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
+import { ClubUpgradeCard } from '@/features/premium/components/ClubUpgradeCard';
 import { SessionCard } from '@/features/sessions/components/SessionCard';
 import { compatibilityLabel } from '@/features/taste/compatibility';
-import { toUserMessage } from '@/lib/errors';
+import { isErrorKey, toUserMessage } from '@/lib/errors';
 import { colors, radius, spacing } from '@/theme';
 
 import { ClubCover } from '../components/ClubCover';
@@ -21,6 +23,9 @@ type ClubDetailScreenProps = {
   onOpenChat: () => void;
   onScheduleSession: () => void;
   onJoinSession: (sessionId: string) => void;
+  onUpgradeClub: () => void;
+  onWatchAd: () => void;
+  onSeePlans: () => void;
 };
 
 export function ClubDetailScreen({
@@ -30,6 +35,9 @@ export function ClubDetailScreen({
   onOpenChat,
   onScheduleSession,
   onJoinSession,
+  onUpgradeClub,
+  onWatchAd,
+  onSeePlans,
 }: ClubDetailScreenProps) {
   const userId = useUserId();
   const insets = useSafeAreaInsets();
@@ -129,16 +137,33 @@ export function ClubDetailScreen({
             onPress={() => join.mutate(clubId)}
           />
         )}
-        {actionError ? <AppText tone="danger">{toUserMessage(actionError)}</AppText> : null}
+        {isErrorKey(join.error, 'CLUB_LIMIT_REACHED') ? (
+          // Reklamdan ya da planlardan dönünce eski hata uyarıyı açık tutmasın
+          <ClubLimitNotice
+            onWatchAd={() => {
+              join.reset();
+              onWatchAd();
+            }}
+            onSeePlans={() => {
+              join.reset();
+              onSeePlans();
+            }}
+          />
+        ) : actionError ? (
+          <AppText tone="danger">{toUserMessage(actionError)}</AppText>
+        ) : null}
 
         {data.isMember ? (
-          <SessionCard
-            clubId={clubId}
-            clubActive={data.memberCount >= MIN_ACTIVE_MEMBERS}
-            members={data.members}
-            onSchedule={onScheduleSession}
-            onJoin={onJoinSession}
-          />
+          <>
+            <SessionCard
+              clubId={clubId}
+              clubActive={data.memberCount >= MIN_ACTIVE_MEMBERS}
+              members={data.members}
+              onSchedule={onScheduleSession}
+              onJoin={onJoinSession}
+            />
+            <ClubUpgradeCard clubId={clubId} onPress={onUpgradeClub} />
+          </>
         ) : null}
 
         <View style={styles.section}>

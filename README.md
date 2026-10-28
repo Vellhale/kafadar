@@ -51,13 +51,14 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm start` | Geliştirme sunucusu |
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
-| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, tarih ve metin yardımcıları) |
-| `npm run db:test` | Şema, uyum ve kulüp kuralı testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, premium fiyat ve abonelik hesapları, tarih ve metin yardımcıları) |
+| `npm run db:test` | Şema, uyum, kulüp kuralı ve reklam ödülü testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
 | `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
 | `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
 | `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
+| `npm run db:types:local` | Aynısını çalışan yerel Supabase'ten yapar (bulut projesi bağlı değilken) |
 
 ## Onboarding'i denemek
 
@@ -112,6 +113,22 @@ Sesli oda Expo Go'da çalışmaz; uygulamanın geliştirme sürümü (developmen
 3. `npm start`: `expo-dev-client` kurulu olduğu için geliştirme sürümüne bağlanır (Expo Go ile denemek için terminalde `s`).
 
 Uygulamanın JavaScript'i Metro'dan gelir; yeni bir yerel paket eklenmedikçe yeniden derlemek gerekmez.
+
+## Premium'u denemek
+
+Profil sekmesindeki **Kafadar Plus ve VIP** kartından planlara geçilir. Ödemeler Faz 2'de açılacak; şimdilik:
+
+- **Satın alma simülasyonu:** plan seçip "Satın almayı simüle et"e dokununca ödeme alınmaz, kart bilgisi istenmez. Üyelik yalnızca o telefonda kaydedilir: profilde rozet görünür, kartına dokununca yenilemeyi açıp kapatabilir ya da simülasyonu sıfırlayabilirsin. Ayrıcalıklar (5 ya da sınırsız kulüp, uyum raporu, öne çıkma) henüz açılmaz.
+- **Reklam ödülü gerçekten işler:** kulüp sınırına gelince çıkan uyarıdaki **Reklam izle · +1 kulüp** 15 saniyelik simüle bir reklam açar; bitince 4. kulübe katılabilirsin (kişi başı bir kez).
+- **Kulüp yükseltmesi** kulüp sayfasındaki "Kulübü premium'a yükselt" kartından, **özel kulüpler** Keşfet'in en altındaki iki örnek kulüpten denenir.
+
+Reklam ödülünü yeniden denemek için yerel veritabanındaki bütün ödülleri sil:
+
+```bash
+docker exec supabase_db_kafadar psql -U postgres -c "delete from public.ad_rewards"
+```
+
+Paketler, fiyatlar ve Faz 2'de değişecek yerler: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#premium-ve-reklam-ödülü)
 
 ## Claude Code ile tarayıcı kontrolü
 

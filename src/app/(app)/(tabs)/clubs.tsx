@@ -8,6 +8,8 @@ export default function MyClubsRoute() {
       onOpenClub={(id) => router.push({ pathname: '/club/[id]', params: { id } })}
       onDiscover={() => router.navigate('/')}
       onCreateClub={() => router.push('/club/new')}
+      onWatchAd={() => router.push('/premium/reward')}
+      onSeePlans={() => router.push('/premium')}
     />
   );
 }

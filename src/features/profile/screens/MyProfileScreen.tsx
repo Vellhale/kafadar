@@ -3,6 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Button, LoadingView, Screen } from '@/components/ui';
 import { signOut } from '@/features/auth/api';
 import { useMyClubs } from '@/features/clubs/queries';
+import { MembershipBadge } from '@/features/premium/components/MembershipBadge';
+import { PremiumProfileCard } from '@/features/premium/components/PremiumProfileCard';
 import { Poster } from '@/features/taste/components/Poster';
 import { formatRating } from '@/features/taste/components/RatingStars';
 import { useMyTopTitles, useRatingCounts } from '@/features/taste/queries';
@@ -14,9 +16,17 @@ type MyProfileScreenProps = {
   onEditProfile: () => void;
   onEditRatings: () => void;
   onOpenClubs: () => void;
+  onOpenPremium: () => void;
+  onManageMembership: () => void;
 };
 
-export function MyProfileScreen({ onEditProfile, onEditRatings, onOpenClubs }: MyProfileScreenProps) {
+export function MyProfileScreen({
+  onEditProfile,
+  onEditRatings,
+  onOpenClubs,
+  onOpenPremium,
+  onManageMembership,
+}: MyProfileScreenProps) {
   const profile = useMyProfile();
   const counts = useRatingCounts();
   const clubs = useMyClubs();
@@ -41,6 +51,7 @@ export function MyProfileScreen({ onEditProfile, onEditRatings, onOpenClubs }: M
             </AppText>
           ) : null}
         </View>
+        <MembershipBadge />
         {me.bio ? (
           <AppText tone="muted" align="center">
             {me.bio}
@@ -61,6 +72,8 @@ export function MyProfileScreen({ onEditProfile, onEditRatings, onOpenClubs }: M
         <Button title="Profili düzenle" variant="secondary" size="sm" onPress={onEditProfile} style={styles.action} />
         <Button title="Puanlarım" variant="secondary" size="sm" onPress={onEditRatings} style={styles.action} />
       </View>
+
+      <PremiumProfileCard onOpenPremium={onOpenPremium} onManageMembership={onManageMembership} />
 
       <View style={styles.section}>
         <AppText variant="overline" tone="muted">

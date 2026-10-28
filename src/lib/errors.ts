@@ -11,7 +11,8 @@ const MESSAGES: Record<string, string> = {
   INVALID_IMPORT_PAYLOAD: 'Dosya içeriği okunamadı.',
   ONBOARDING_REQUIRED: 'Önce profilini tamamlamalısın.',
   CLUB_FULL: 'Bu kulüp dolu (6/6).',
-  CLUB_LIMIT_REACHED: 'En fazla 3 kulübe üye olabilirsin; önce birinden ayrıl.',
+  CLUB_LIMIT_REACHED: 'Kulüp sınırına ulaştın; yeni bir kulüp için birinden ayrıl ya da sınırını artır.',
+  AD_REWARD_ALREADY_CLAIMED: 'Reklam ödülünü zaten aldın.',
   CLUB_NOT_FOUND: 'Kulüp bulunamadı ya da kapanmış.',
   CLUB_HAS_BLOCKED_MEMBER: 'Bu kulüpte engellediğin ya da seni engelleyen biri var.',
   MESSAGE_DELETED: 'Bu mesaj silinmiş.',
@@ -36,6 +37,11 @@ const MESSAGES: Record<string, string> = {
   over_email_send_rate_limit: 'Çok fazla deneme yapıldı, biraz sonra tekrar dene.',
   over_request_rate_limit: 'Çok fazla deneme yapıldı, biraz sonra tekrar dene.',
 };
+
+/** Hata, RPC'nin fırlattığı bu anahtar mı (ör. 'CLUB_LIMIT_REACHED') */
+export function isErrorKey(error: unknown, key: string): boolean {
+  return typeof error === 'object' && error !== null && (error as { message?: unknown }).message === key;
+}
 
 export function toUserMessage(error: unknown, fallback = 'Bir şeyler ters gitti, tekrar dene.'): string {
   if (!error || typeof error !== 'object') return fallback;

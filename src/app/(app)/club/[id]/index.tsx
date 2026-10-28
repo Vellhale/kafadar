@@ -13,6 +13,9 @@ export default function ClubRoute() {
       onOpenChat={() => router.push({ pathname: '/club/[id]/chat', params: { id } })}
       onScheduleSession={() => router.push({ pathname: '/club/[id]/schedule', params: { id } })}
       onJoinSession={(session) => router.push({ pathname: '/club/[id]/room', params: { id, session } })}
+      onUpgradeClub={() => router.push({ pathname: '/premium/club/[id]', params: { id } })}
+      onWatchAd={() => router.push('/premium/reward')}
+      onSeePlans={() => router.push('/premium')}
     />
   );
 }

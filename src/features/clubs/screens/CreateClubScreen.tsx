@@ -3,25 +3,35 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Screen, TextField } from '@/components/ui';
-import { toUserMessage } from '@/lib/errors';
+import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
+import { useClubAllowance } from '@/features/premium/queries';
+import { isErrorKey, toUserMessage } from '@/lib/errors';
 import { fieldErrors } from '@/lib/validation';
 import { colors, radius, spacing } from '@/theme';
 
 import { ClubCover } from '../components/ClubCover';
-import { MAX_ACTIVE_CLUBS, MAX_CLUB_MEMBERS, MIN_ACTIVE_MEMBERS } from '../constants';
-import { useCreateClub, useMyClubs } from '../queries';
+import { MAX_CLUB_MEMBERS, MIN_ACTIVE_MEMBERS } from '../constants';
+import { useCreateClub } from '../queries';
 import { createClubSchema, type CreateClubValues } from '../schema';
 
 type CreateClubScreenProps = {
   onCreated: (clubId: string) => void;
+  onWatchAd: () => void;
+  onSeePlans: () => void;
 };
 
-export function CreateClubScreen({ onCreated }: CreateClubScreenProps) {
+export function CreateClubScreen({ onCreated, onWatchAd, onSeePlans }: CreateClubScreenProps) {
   const create = useCreateClub();
-  const myClubs = useMyClubs();
+  const allowance = useClubAllowance();
   const [values, setValues] = useState<CreateClubValues>({ name: '', description: '' });
   const [errors, setErrors] = useState<Partial<Record<keyof CreateClubValues, string>>>({});
-  const atLimit = (myClubs.data?.length ?? 0) >= MAX_ACTIVE_CLUBS;
+  // Sınır sunucuda da denetlenir: başka bir cihazdan katılınmışsa sunucunun hatası da aynı uyarıyı gösterir
+  const limitError = isErrorKey(create.error, 'CLUB_LIMIT_REACHED');
+  // Reklamdan ya da planlardan dönünce eski hata uyarıyı açık tutmasın
+  const resetThen = (next: () => void) => () => {
+    create.reset();
+    next();
+  };
 
   const handleSubmit = () => {
     const parsed = createClubSchema.safeParse(values);
@@ -37,7 +47,9 @@ export function CreateClubScreen({ onCreated }: CreateClubScreenProps) {
     <Screen
       scroll
       edges={['bottom']}
-      footer={<Button title="Kulübü kur" loading={create.isPending} disabled={atLimit} onPress={handleSubmit} />}>
+      footer={
+        <Button title="Kulübü kur" loading={create.isPending} disabled={allowance.atLimit} onPress={handleSubmit} />
+      }>
       <ClubCover name={values.name.trim() || 'Yeni kulüp'} height={128} style={styles.preview}>
         <View style={styles.previewText}>
           <AppText variant="heading" numberOfLines={1}>
@@ -77,12 +89,10 @@ export function CreateClubScreen({ onCreated }: CreateClubScreenProps) {
         </AppText>
       </View>
 
-      {atLimit ? (
-        <AppText tone="danger">
-          En fazla {MAX_ACTIVE_CLUBS} kulübe üye olabilirsin; yeni kulüp kurmak için önce birinden ayrıl.
-        </AppText>
+      {allowance.atLimit || limitError ? (
+        <ClubLimitNotice onWatchAd={resetThen(onWatchAd)} onSeePlans={resetThen(onSeePlans)} />
       ) : null}
-      {create.error ? <AppText tone="danger">{toUserMessage(create.error)}</AppText> : null}
+      {create.error && !limitError ? <AppText tone="danger">{toUserMessage(create.error)}</AppText> : null}
     </Screen>
   );
 }

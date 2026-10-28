@@ -2,12 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Chip, Screen } from '@/components/ui';
+import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
+import { useClubAllowance } from '@/features/premium/queries';
 import { compatibilityLabel } from '@/features/taste/compatibility';
 import { toUserMessage } from '@/lib/errors';
 import { colors, radius, spacing } from '@/theme';
 
 import { ClubListItem } from '../components/ClubListItem';
-import { MAX_ACTIVE_CLUBS, MAX_CLUB_MEMBERS } from '../constants';
+import { MAX_CLUB_MEMBERS } from '../constants';
 import { clubStatusLabel } from '../format';
 import { useMyClubs } from '../queries';
 
@@ -15,10 +17,13 @@ type MyClubsScreenProps = {
   onOpenClub: (clubId: string) => void;
   onDiscover: () => void;
   onCreateClub: () => void;
+  onWatchAd: () => void;
+  onSeePlans: () => void;
 };
 
-export function MyClubsScreen({ onOpenClub, onDiscover, onCreateClub }: MyClubsScreenProps) {
+export function MyClubsScreen({ onOpenClub, onDiscover, onCreateClub, onWatchAd, onSeePlans }: MyClubsScreenProps) {
   const clubs = useMyClubs();
+  const allowance = useClubAllowance();
   const count = clubs.data?.length ?? 0;
 
   return (
@@ -26,7 +31,7 @@ export function MyClubsScreen({ onOpenClub, onDiscover, onCreateClub }: MyClubsS
       <View style={styles.header}>
         <AppText variant="title">Kulüplerim</AppText>
         <AppText variant="caption" tone="muted">
-          {count}/{MAX_ACTIVE_CLUBS} kulüp
+          {count}/{allowance.limit} kulüp
         </AppText>
       </View>
 
@@ -66,7 +71,11 @@ export function MyClubsScreen({ onOpenClub, onDiscover, onCreateClub }: MyClubsS
               onPress={() => onOpenClub(club.id)}
             />
           ))}
-          {count < MAX_ACTIVE_CLUBS ? <Button title="Yeni kulüp kur" variant="secondary" onPress={onCreateClub} /> : null}
+          {allowance.atLimit ? (
+            <ClubLimitNotice onWatchAd={onWatchAd} onSeePlans={onSeePlans} />
+          ) : (
+            <Button title="Yeni kulüp kur" variant="secondary" onPress={onCreateClub} />
+          )}
         </View>
       )}
     </Screen>

@@ -6,8 +6,12 @@ import { ClubFeedCard } from '@/features/clubs/components/ClubFeedCard';
 import { useClubRecommendations, useJoinClub } from '@/features/clubs/queries';
 import { PersonBubble } from '@/features/people/components/PersonBubble';
 import { useSimilarPeople } from '@/features/people/queries';
+import { PRIVATE_CLUBS } from '@/features/premium/catalog';
+import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
+import { PrivateClubCard } from '@/features/premium/components/PrivateClubCard';
+import { useEntitlements } from '@/features/premium/queries';
 import { useMyProfile } from '@/features/profile/queries';
-import { toUserMessage } from '@/lib/errors';
+import { isErrorKey, toUserMessage } from '@/lib/errors';
 import { colors, radius, spacing } from '@/theme';
 
 type DiscoverScreenProps = {
@@ -15,14 +19,26 @@ type DiscoverScreenProps = {
   onOpenPerson: (userId: string) => void;
   onCreateClub: () => void;
   onOpenProfile: () => void;
+  onOpenPrivateClub: (clubId: string) => void;
+  onWatchAd: () => void;
+  onSeePlans: () => void;
 };
 
-/** Keşfet akışı: sana benzeyen kafadarlar (hikâye balonları) ve uyuma göre sıralı kulüp kartları. */
-export function DiscoverScreen({ onOpenClub, onOpenPerson, onCreateClub, onOpenProfile }: DiscoverScreenProps) {
+/** Keşfet akışı: sana benzeyen kafadarlar (hikâye balonları), uyuma göre sıralı kulüp kartları ve özel kulüpler. */
+export function DiscoverScreen({
+  onOpenClub,
+  onOpenPerson,
+  onCreateClub,
+  onOpenProfile,
+  onOpenPrivateClub,
+  onWatchAd,
+  onSeePlans,
+}: DiscoverScreenProps) {
   const profile = useMyProfile();
   const clubs = useClubRecommendations();
   const people = useSimilarPeople();
   const join = useJoinClub();
+  const entitlements = useEntitlements();
   const me = profile.data;
 
   const refresh = () => {
@@ -72,7 +88,21 @@ export function DiscoverScreen({ onOpenClub, onOpenPerson, onCreateClub, onOpenP
             title="Senin için kulüpler"
             caption="Uyum, üyelerle ortak izlediğiniz filmlere verdiğiniz puanlardan hesaplanır"
           />
-          {join.error ? <AppText tone="danger">{toUserMessage(join.error)}</AppText> : null}
+          {isErrorKey(join.error, 'CLUB_LIMIT_REACHED') ? (
+            // Reklamdan ya da planlardan dönünce eski hata uyarıyı açık tutmasın
+            <ClubLimitNotice
+              onWatchAd={() => {
+                join.reset();
+                onWatchAd();
+              }}
+              onSeePlans={() => {
+                join.reset();
+                onSeePlans();
+              }}
+            />
+          ) : join.error ? (
+            <AppText tone="danger">{toUserMessage(join.error)}</AppText>
+          ) : null}
 
           {clubs.isPending ? (
             <ActivityIndicator color={colors.accent} style={styles.loader} />
@@ -98,6 +128,27 @@ export function DiscoverScreen({ onOpenClub, onOpenPerson, onCreateClub, onOpenP
               />
             ))
           )}
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader
+            title="Özel kulüpler"
+            caption="Konuklu ve moderatörlü kulüpler, ücretli katılım · Faz 2’de açılacak, şimdilik örnek"
+          />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.bleed}
+            contentContainerStyle={styles.stories}>
+            {PRIVATE_CLUBS.map((club) => (
+              <PrivateClubCard
+                key={club.id}
+                club={club}
+                joined={Boolean(entitlements.data?.privateClubs[club.id])}
+                onPress={() => onOpenPrivateClub(club.id)}
+              />
+            ))}
+          </ScrollView>
         </View>
       </Screen>
 

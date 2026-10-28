@@ -3,6 +3,33 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      ad_rewards: {
+        Row: {
+          created_at: string;
+          source: Database["public"]["Enums"]["ad_reward_source"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          source: Database["public"]["Enums"]["ad_reward_source"];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          source?: Database["public"]["Enums"]["ad_reward_source"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ad_rewards_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       chat_messages: {
         Row: {
           body: string;
@@ -501,6 +528,7 @@ export type Database = {
     };
     Functions: {
       cancel_session: { Args: { p_session_id: string }; Returns: undefined };
+      claim_ad_reward: { Args: Record<PropertyKey, never>; Returns: number };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
       create_club: { Args: { p_description?: string; p_name: string }; Returns: string };
       get_club: {
@@ -578,6 +606,7 @@ export type Database = {
       };
     };
     Enums: {
+      ad_reward_source: "admob" | "ad_mock";
       age_verification_method: "edevlet" | "edevlet_mock";
       club_status: "forming" | "active" | "archived";
       message_kind: "text" | "system";
@@ -712,6 +741,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      ad_reward_source: ["admob", "ad_mock"],
       age_verification_method: ["edevlet", "edevlet_mock"],
       club_status: ["forming", "active", "archived"],
       message_kind: ["text", "system"],

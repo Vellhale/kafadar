@@ -22,7 +22,7 @@ kafadar/
 │   │   ├── _layout.tsx           # Sağlayıcılar + kök yönlendirici (auth / onboarding / app korumaları)
 │   │   ├── (auth)/               # Oturum yok: welcome, sign-in
 │   │   ├── onboarding/           # Oturum var, onboarding bitmedi: index (yönlendirici) + 6 adım
-│   │   └── (app)/                # Onboarding tamam: (tabs)/ Keşfet · Kulüplerim · Profil + kulüp, sohbet, kişi, profil düzenleme
+│   │   └── (app)/                # Onboarding tamam: (tabs)/ Keşfet · Kulüplerim · Profil + kulüp, sohbet, kişi, profil düzenleme, premium
 │   ├── features/                 # Özellik modülleri — iş mantığı burada yaşar
 │   │   ├── auth/                 # Oturum bağlamı, giriş / kayıt
 │   │   ├── age-verification/     # Sağlayıcı arayüzü + e-Devlet mock'u
@@ -32,6 +32,8 @@ kafadar/
 │   │   ├── discover/             # Keşfet akışı: sana benzeyen kafadarlar + önerilen kulüpler
 │   │   ├── clubs/                # Açık kulüpler: kur, katıl, ayrıl; kulüp sayfası, Kulüplerim
 │   │   ├── chat/                 # Kulüp sohbeti: Realtime, iyimser gönderim, sayfalama, silme
+│   │   ├── sessions/             # Oturum planlama ve LiveKit sesli oda
+│   │   ├── premium/              # Plus / VIP, kulüp yükseltmesi, özel kulüpler, reklam ödülü (Faz 1: ödeme simülasyonu)
 │   │   ├── moderation/           # Raporla / engelle (Faz 1: yalnızca kayıt)
 │   │   └── people/               # Benzer kişiler ve herkese açık kişi sayfası
 │   ├── components/ui/            # Tasarım sistemi: ActionSheet, AppText, Avatar, Button, Chip, Screen, TextField…
@@ -42,11 +44,11 @@ kafadar/
 │   ├── config.toml
 │   ├── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
 │   └── seed.sql                  # Yalnızca yerel: 15 demo kullanıcı ve 5 demo kulüp
-├── tests/db/                     # Şema, uyum ve kulüp kuralı testleri (PGlite + node:test) — `npm run db:test`
+├── tests/db/                     # Şema, uyum, kulüp kuralı ve reklam ödülü testleri (PGlite + node:test) — `npm run db:test`
 └── docs/ARCHITECTURE.md
 ```
 
-Sonraki görevlerde eklenecek modüller aynı kalıba oturur: `features/voice`, `features/premium`. Uyum hesabı, kulüp kuralları ve sohbet izinleri istemcide değil veritabanında çalışır (aşağıda).
+Yeni modüller de aynı kalıba oturur. Uyum hesabı, kulüp kuralları ve sohbet izinleri istemcide değil veritabanında çalışır (aşağıda).
 
 ### Bir özellik modülünün anatomisi
 
@@ -76,7 +78,8 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
                            ├─< club_members >── clubs ─┬─< club_sessions   (45–60 dk, LiveKit odası)
                            │                           └─< chat_messages   (Realtime)
                            ├─< user_blocks
-                           └─< reports
+                           ├─< reports
+                           └─1:1─ ad_rewards               (reklam ödülü: +1 kulüp hakkı)
 ```
 
 | Tablo | Karşılığı | Notlar |
@@ -90,17 +93,18 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 | `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`. |
 | `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), kimliği istemci üretebilir (iyimser gönderim), Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). Silinen mesajın metni sunucuda boşaltılır; engellediğin kişinin mesajları sana gelmez (bkz. [Kulüp sohbeti](#kulüp-sohbeti)). |
 | `user_blocks`, `reports` | Moderasyon kayıtları | Engel tek yönlü gizler: engelleyen, engellenenin mesajlarını görmez. Engelli çiftler aynı kulübe katılamaz; öneri ve benzer kişi listeleri engellenenleri göstermez. Raporlar Faz 1'de yalnızca kayda geçer. |
+| `ad_rewards` | Reklam ödülü | Kişi başı tek satır (birincil anahtar `user_id`): ödüllü reklamla kazanılan +1 kulüp hakkı. Faz 1'de kaynak `ad_mock`. İstemci yalnızca kendi satırını okur; yazma `claim_ad_reward` ile (bkz. [Premium ve reklam ödülü](#premium-ve-reklam-ödülü)). |
 
 ### Güvenlik modeli
 
 - Tüm tablolarda RLS açık; `anon` rolü hiçbir tabloya erişemez.
 - **Kolon yetkileri:** istemci `profiles` içinde yalnızca `username`, `display_name`, `bio`, `avatar_url` alanlarını güncelleyebilir. `age_verified_at` ve `onboarding_completed_at` yalnızca RPC'lerle değişir.
-- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`. Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
+- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; reklam ödülü için `claim_ad_reward` (Faz 1 mock). Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
 - **Görünürlük:** Keşfet akışı için onboarding'i bitmiş profiller, arşivlenmemiş kulüpler ve aktif üyelikler oturum açmış herkese görünür. Puanlar ve zevk vektörleri yalnızca sahibine açıktır; kullanıcı başkalarının puanını değil, yalnızca kendisiyle olan uyumu RPC'lerden alır. Kulüp sohbetini yalnızca aktif üyeler okur ve yazar.
 - RLS yardımcı fonksiyonları API'ye kapalı `private` şemasındadır.
 - Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır.
 
-Bu davranışların tamamı `tests/db/schema.test.mjs` içinde uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
+Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
 
 ## Uyum ve öneriler
 
@@ -127,7 +131,7 @@ Onboarding havuzundaki 48 başlık bu yüzden hem popüler hem "kutuplaştırıc
 |---|---|---|
 | En fazla 6 üye | `MAX_CLUB_MEMBERS` | `club_members_enforce_capacity` tetikleyicisi → `CLUB_FULL` |
 | 4 üyede aktifleşir | `MIN_ACTIVE_MEMBERS` | `sync_club_status` tetikleyicisi |
-| Kişi başı en fazla 3 aktif kulüp | `MAX_ACTIVE_CLUBS` | `private.max_active_clubs()` → `CLUB_LIMIT_REACHED` |
+| Kişi başı 3 aktif kulüp, reklam ödülüyle 4 | `BASE_CLUB_LIMIT` + `AD_REWARD_CLUB_BONUS` | `private.max_active_clubs(kullanıcı)` → `CLUB_LIMIT_REACHED` |
 | Ad 3–60, açıklama en fazla 280 karakter | `createClubSchema` | CHECK kısıtları |
 | Engellenen biriyle aynı kulüp olmaz | Öneriler zaten göstermez | `join_club` → `CLUB_HAS_BLOCKED_MEMBER` |
 
@@ -165,7 +169,7 @@ Kulüp sayfasındaki "Kulüp sohbeti" kartı yalnızca üyelere görünür (`clu
 
 - Aktif (4–6 üyeli) kulübün üyeleri, kulüp sayfasındaki "Sıradaki oturum" kartından 45 ya da 60 dakikalık sesli oturum planlar (`club/[id]/schedule`). Başlangıç en erken 15 dakika, en geç 30 gün sonra; kulübün aynı anda tek bir yaklaşan oturumu olur (`schedule_session`, kulüp satırını kilitler).
 - Oturumu yalnızca planlayan, başlamadan iptal eder (`cancel_session`). Oturumları yalnızca kulüp üyeleri görür (RLS); istemci tabloya doğrudan yazamaz.
-- "Başlamak üzere" (10 dakika kala), "sürüyor" ve "bitti" durumları zamandan türetilir (`features/sessions/format.ts`). Oda adı (`livekit_room`) oturumla birlikte üretilir; sesli odaya katılma LiveKit adımında eklenecek.
+- "Başlamak üzere" (10 dakika kala), "sürüyor" ve "bitti" durumları zamandan türetilir (`features/sessions/format.ts`). Oda adı (`livekit_room`) oturumla birlikte üretilir; odaya katılma: [Sesli oda](#sesli-oda-livekit).
 - Kurallar iki yerde: istemcide `features/sessions/constants.ts`, veritabanında `private.session_rules()` ve CHECK kısıtları (`20261028200000_session_scheduling.sql`).
 
 ## Sesli oda (LiveKit)
@@ -175,6 +179,25 @@ Kulüp sayfasındaki "Kulüp sohbeti" kartı yalnızca üyelere görünür (`clu
 - **Maliyet planı:** LiveKit Cloud'un ücretsiz planı (ayda 5.000 dakika, kart istemez) prototipe yeter; 6 kişilik 60 dakikalık oturum yaklaşık 360 dakikadır. Büyüyünce açık kaynak LiveKit sunucusu kendi sunucumuzda çalışır (ör. aylık ~6 €'luk bir sunucu); yalnızca Vault'taki üç değer değişir, uygulama güncellenmez.
 - **Oda ekranı (`club/[id]/room`):** LiveKit React Native SDK'sı (`features/sessions/components/VoiceRoom.tsx`) yalnızca odaya girilirken tembel yüklenir; Expo Go'da yerel WebRTC modülü olmadığı, web'de de SDK çalışmadığı için orada "geliştirme sürümü gerekir" açıklaması gösterilir. Mikrofon izni istenir (reddedilirse dinleyici olarak girilir), ses hoparlörden gelir, konuşanın avatarı yeşil halkayla vurgulanır, kalan süre görünür ve oturum bitince oda kapanır.
 - **Geliştirme sürümü:** SDK Expo Go'da çalışmadığı için `eas.json`'daki `development` profiliyle EAS'ta derlenir. Uygulamanın JavaScript'i yine Metro'dan gelir; yeni bir yerel paket eklenmedikçe yeniden derleme gerekmez.
+
+## Premium ve reklam ödülü
+
+Ödemeler Faz 2 özelliğidir: Faz 1'de ekranlar ve akış tamdır ama ödeme alınmaz, ücretli ayrıcalıklar açılmaz. Yalnızca ücretsiz reklam ödülü gerçekten işler.
+
+| Paket | Ne verir | Örnek fiyat |
+|---|---|---|
+| Ücretsiz | 3 kulüp; ödüllü reklam izleyerek kişi başı bir kez +1 kulüp hakkı | — |
+| Kafadar Plus | 5 kulüp | ₺39,99/ay · ₺299,99/yıl |
+| Kafadar VIP | Sınırsız kulüp, ayrıntılı uyum raporu, Keşfet'te öne çıkma | ₺79,99/ay · ₺599,99/yıl |
+| Premium kulüp | Kulüp başına: 90 dakikalık oturumlar, Keşfet'te öne çıkan kulüp; bütün üyeler yararlanır | ₺149,99/ay |
+| Özel kulüpler | Konuklu ya da moderatörlü kulüplere ücretli katılım (Faz 1'de iki örnek) | ₺49,99–59,99/ay |
+
+- **Katalog:** paketler, ayrıcalıklar, fiyatlar ve örnek özel kulüpler `features/premium/catalog.ts` içindedir; fiyatlar örnektir.
+- **Ödeme simülasyonu:** `paymentProvider` (`provider.ts`) Faz 1'de `createMockPaymentProvider()`'dır: ödeme almadan ~1,2 sn sonra "tamamlandı" döner. Ödeme ekranı Google Play ya da kart (iyzico) seçtirir ama kart bilgisi istemez; ekranlar "Simülasyon · Faz 1" notunu taşır. Simüle satın almalar yalnızca o cihazda, kullanıcıya göre saklanır (`storage.ts`, AsyncStorage). Profilde rozet görünür, "Üyeliğin" ekranında yenileme açılıp kapatılır ve simülasyon sıfırlanır.
+- **Reklam ödülü:** 15 saniyelik simüle reklam (`MockRewardedAd`) bitince `claim_ad_reward()` `ad_rewards` satırını yazar ve kulüp sınırı 3'ten 4'e çıkar (`20261029090000_ad_rewards.sql`). `create_club` ve `join_club` sınırı `private.max_active_clubs(kullanıcı)` ile hesaplar; ödül kişi başı bir kezdir.
+- **Sınır uyarısı:** kulüp sınırına gelinince Kulüplerim, kulüp kurma, Keşfet ve kulüp sayfası aynı uyarıyı gösterir (`ClubLimitNotice`): reklam izle ya da Plus / VIP'e bak.
+- **Giriş noktaları:** Profil sekmesindeki premium kartı, sınır uyarısı, kulüp sayfasındaki "Kulübü premium'a yükselt" kartı (üyelere) ve Keşfet'teki "Özel kulüpler" bölümü.
+- **Rotalar:** `premium` (planlar), `premium/checkout` (ürün rota parametresiyle taşınır, `items.ts`), `premium/manage`, `premium/reward`, `premium/club/[id]`, `premium/private/[id]`. Ödeme bitince `router.dismiss(2)` ile akışın başladığı sayfaya dönülür.
 
 ## Onboarding akışı
 
@@ -198,7 +221,8 @@ complete ──complete_onboarding()──▶ (app)
 | Özellik | Faz 1'deki durum | Faz 2'de değişecek yer |
 |---|---|---|
 | Yaş doğrulama (e-Devlet) | `createMockEDevletProvider()` ~1,2 sn sonra `isOver18: true` döner. Ekran "Simülasyon · Faz 1" rozetiyle "18 yaşından büyüğüm" butonu gösterir. Sunucu yalnızca `edevlet_mock` yöntemini kabul eder. | `src/features/age-verification/provider.ts` (tek satır). `submit_age_verification` kaldırılıp e-Devlet yanıtını sunucuda doğrulayan bir Edge Function eklenir. |
-| Ödeme (iyzico / uygulama içi) | Henüz eklenmedi; premium ekranları yalnızca UI olarak yapılacak. | Ödeme sağlayıcısı + yetki (entitlement) tablosu |
+| Ödeme (iyzico / Google Play) | `createMockPaymentProvider()` ödeme almadan ~1,2 sn sonra "tamamlandı" döner; kart bilgisi istenmez, ekranlar "Simülasyon · Faz 1" notunu taşır. Satın almalar yalnızca cihazda saklanır ve ayrıcalık açmaz; özel kulüpler örnektir. | `src/features/premium/provider.ts` (tek satır): abonelikler Google Play Billing, kartla ödemeler iyzico. Makbuz sunucuda doğrulanıp yetki (entitlement) tablosuna yazılır; `private.max_active_clubs()` Plus / VIP'i de sayar, premium kulüpte oturum 90 dakikaya çıkar. `storage.ts` kalkar. |
+| Ödüllü reklam (AdMob) | 15 saniyelik simüle reklam; `claim_ad_reward()` reklamın izlendiğini doğrulamadan ödülü `ad_mock` kaynağıyla yazar. | AdMob ödüllü reklamı (`react-native-google-mobile-ads`, yeni geliştirme sürümü derlemesi ister) ve sunucu taraflı doğrulama (SSV): imzalı geri çağrıyı doğrulayan bir Edge Function ödülü `admob` kaynağıyla yazar, `claim_ad_reward` kaldırılır. |
 | Moderasyon | Sohbette mesaja basılı tutunca ve kişi sayfasında tek dokunuşla raporla / engelle. Raporlar yalnızca kayda geçer; engel, o kişinin mesajlarını gizler ve aynı kulübe katılmayı engeller. | Metin sınıflandırma, inceleme paneli; rapor anında mesaj metninin kopyalanması (gönderen sonradan silse de kanıt kalsın) |
 
 Reddedilme (18 yaş altı) ekranını denemek için `provider.ts` içinde `createMockEDevletProvider({ outcome: 'minor' })` kullanın.
