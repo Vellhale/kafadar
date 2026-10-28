@@ -21,7 +21,23 @@ const SUPABASE_SHIM = `
   create schema extensions;
   grant usage on schema public, extensions, auth to anon, authenticated, service_role;
 
-  create table auth.users (id uuid primary key, email text, created_at timestamptz default now());
+  create table auth.users (
+    id uuid primary key,
+    instance_id uuid,
+    aud text,
+    role text,
+    email text,
+    encrypted_password text,
+    email_confirmed_at timestamptz,
+    raw_app_meta_data jsonb,
+    raw_user_meta_data jsonb,
+    created_at timestamptz default now(),
+    updated_at timestamptz,
+    confirmation_token text,
+    email_change text,
+    email_change_token_new text,
+    recovery_token text
+  );
   create function auth.uid() returns uuid language sql stable as $$
     select coalesce(
       nullif(current_setting('request.jwt.claim.sub', true), ''),
@@ -79,5 +95,5 @@ export async function createTestDatabase() {
     return id;
   }
 
-  return { rows, one, as, createUser, close: () => pg.close() };
+  return { rows, one, as, createUser, exec: (sql) => pg.exec(sql), close: () => pg.close() };
 }

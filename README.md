@@ -52,7 +52,10 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
 | `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları) |
-| `npm run db:test` | Şema testleri: RLS, yetkiler, RPC'ler. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm run db:test` | Şema ve eşleştirme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
+| `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı yükler (eşleştirmeyi denemek için) |
+| `npm run db:match:local` | Yerel veritabanında eşleştirmeyi bir kez çalıştırır |
 | `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
 | `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
 
@@ -63,3 +66,19 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 - **Netflix:** netflix.com → Hesap → Profil → İzleme etkinliği → *Tümünü indir* → `NetflixViewingHistory.csv`.
 - CSV dosyasını telefona e-posta veya bulut sürücüsüyle aktarabilirsin; emülatöre sürükleyip bırakmak da olur.
 - **Manuel:** 48 başlıklık havuzdan en az 10 tanesini puanla. Yıldızlara dokun ya da parmağını sürükle; yıldızın sol yarısı yarım puan verir.
+
+## Eşleştirmeyi denemek (yerel)
+
+Tek başına eşleşemeyeceğin için önce demo kullanıcıları yükle:
+
+```bash
+npm run db:seed:local
+```
+
+Telefonda onboarding'i tamamladıktan sonra eşleştirmeyi çalıştır:
+
+```bash
+npm run db:match:local
+```
+
+Ana ekranda en geç bir dakika içinde (ya da "Tekrar kontrol et"e dokununca) kulübün, uyum düzeyi ve üyeleri görünür. Algoritmanın ayrıntıları: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#eşleştirme-servisi)

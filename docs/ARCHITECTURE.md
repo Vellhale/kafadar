@@ -29,19 +29,20 @@ kafadar/
 │   │   ├── profile/              # Profil sorguları, form şeması
 │   │   ├── taste/                # Zevk profili: CSV içe aktarma, manuel puanlama
 │   │   ├── onboarding/           # Adım çözümleyici, ilerleme başlığı, tamamlama
-│   │   └── clubs/                # Kulüpler (şimdilik bekleme ekranı)
+│   │   └── clubs/                # Eşleşilen kulüp, uyum düzeyi ve üyeler
 │   ├── components/ui/            # Tasarım sistemi: AppText, Button, Screen, TextField, ProgressBar…
 │   ├── lib/                      # Altyapı: supabase istemcisi, env doğrulama, query client, hata çevirisi
 │   ├── theme/                    # Renk, boşluk, tipografi belirteçleri (tek koyu tema)
 │   └── types/database.types.ts   # Şemadan üretilen tipler (`npm run db:types`)
 ├── supabase/
 │   ├── config.toml
-│   └── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
-├── tests/db/                     # Şema testleri (PGlite + node:test) — `npm run db:test`
+│   ├── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
+│   └── seed.sql                  # Yalnızca yerel: eşleştirmeyi denemek için 15 demo kullanıcı
+├── tests/db/                     # Şema ve eşleştirme testleri (PGlite + node:test) — `npm run db:test`
 └── docs/ARCHITECTURE.md
 ```
 
-Sonraki görevlerde eklenecek modüller aynı kalıba oturur: `features/matching`, `features/chat`, `features/voice`, `features/premium`, `features/moderation`.
+Sonraki görevlerde eklenecek modüller aynı kalıba oturur: `features/chat`, `features/voice`, `features/premium`, `features/moderation`. Eşleştirme istemcide değil veritabanında çalışır (aşağıda).
 
 ### Bir özellik modülünün anatomisi
 
@@ -66,10 +67,11 @@ features/<özellik>/
 ## Veri modeli
 
 ```
-auth.users ─1:1─ profiles ─┬─< ratings >── titles
+auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_anchors   (vektör boyutları)
                            ├─1:1─ taste_vectors            (pgvector, 256 boyut)
                            ├─< club_members >── clubs ─┬─< club_sessions   (45–60 dk, LiveKit odası)
-                           │                           └─< chat_messages   (Realtime)
+                           │                           ├─< chat_messages   (Realtime)
+                           │                           └── matching_runs   (kulübü kuran tur)
                            ├─< user_blocks
                            └─< reports
 ```
@@ -79,7 +81,9 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles
 | `profiles` | Kullanıcılar | `auth.users` kaydında tetikleyiciyle açılır. Yaş için yalnızca `age_verified_at` + yöntem tutulur; doğum tarihi/TCKN saklanmaz. |
 | `titles` | Film/dizi kataloğu | `search_keys`: başlık, orijinal ad ve alternatif adların normalize hali (CSV eşleştirmesi). `onboarding_rank`: manuel puanlama havuzu (48 başlık). |
 | `ratings` | Beğeniler / film puanları | 0,5–5 yarım yıldız. `rating = null` → "izlendi" (Netflix). Kaynak: `manual` / `letterboxd` / `netflix`. |
-| `taste_vectors` | Eşleştirme girdisi | Ortalamadan arındırılmış puan vektörü + HNSW kosinüs indeksi. İstemci erişemez. |
+| `taste_vectors` | Eşleştirme girdisi | Taban çizgisinden sapma vektörü + HNSW kosinüs indeksi. İstemci erişemez. |
+| `taste_anchors` | Vektör boyutları | Boyut → başlık. İlk 48'i onboarding havuzu; boşlar popüler başlıklarla dolar, mevcutlar yeniden sıralanmaz. |
+| `matching_runs` | Eşleştirme kaydı | Her turun aday sayısı, kurulan kulüp, eşleşen kişi ve parametreleri. Kulüpler `matching_run_id` ile bağlanır. |
 | `clubs` + `club_members` | Eşleşen gruplar | En fazla 6 aktif üye tetikleyiciyle garanti; alt sınır (4) eşleştirmede. Ayrılanlar `left_at` ile tutulur. |
 | `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`. |
 | `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), soft delete, Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). |
@@ -95,13 +99,36 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles
 
 Bu davranışların tamamı `tests/db/schema.test.mjs` içinde uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
 
-### Eşleştirme tasarım notu (sonraki görev)
+## Eşleştirme servisi
 
-1. **Aday bulma (pgvector):** Her kullanıcı için 256 "çapa" başlıkta, kullanıcının kendi ortalamasından sapmalarından oluşan vektör. Bu vektörler arasındaki kosinüs benzerliği, ortak başlıklardaki Pearson korelasyonuna yakınsar; HNSW indeksi en yakın K komşuyu hızla getirir.
-2. **Kesin skor:** Adaylar için tüm ortak başlıklarda Pearson korelasyonu, az ortak başlığa ceza katsayısıyla (n / (n + λ)).
-3. **Kısıtlı kümeleme:** 4–6 kişilik gruplar; birbirini engelleyenler aynı gruba girmez, grup içi ortalama benzerlik eşiği uygulanır.
+Tamamı veritabanında çalışır: `public.run_matching()` (`supabase/migrations/20261028100000_matching.sql`). Böylece pg_cron ile zamanlanabilir, ayrı bir sunucu gerekmez ve aynı mantık `npm run db:test` ile test edilir.
+
+1. **Havuz:** onboarding'i tamamlamış, aktif bir kulübü olmayan kullanıcılar.
+2. **Zevk vektörü (pgvector):** 256 boyut; her boyut bir çapa başlık (`taste_anchors`). Değer = puan − kullanıcının taban çizgisi; puanlanmayan boyut 0.
+   - **Taban çizgisi:** ortalama puan, 3 puanlık 5 sanal oyla sönümlenmiş. Düz ortalama, her filme aynı puanı veren kullanıcıda (ör. on filme 5 yıldız) bütün sapmaları sıfırlar ve kişi hiç eşleşemezdi. Sönümlemeyle bu kişi "bu filmleri sevenlerle" eşleşir.
+3. **Kesin uyum skoru:** ortak puanlanan başlıklarda sapmaların kosinüs benzerliği (Pearson korelasyonunun kullanıcı taban çizgisiyle merkezlenmiş türevi) × n / (n + 10). 3'ten az ortak başlıkta skor tanımsızdır, nötr (0) sayılır.
+4. **Kısıtlı kümeleme:**
+   - *Komşuluk gücü:* her kullanıcının vektörce en yakın 20 kişisiyle kesin skorlarından en iyi 3'ünün ortalaması.
+   - *Çekirdek (4 kişi):* komşuluğu en güçlü kişiden başlanır; gruba ortalama uyumu en yüksek aday eklenir. Aday, buradaki uyumu kendi komşuluk gücünün %60'ından azsa alınmaz — başka bir grupta çok daha iyi uyacak kişi "kapılmaz".
+   - *Ekleme (5–6 kişi):* artan kişiler, ortalama vektörü kendilerine en yakın 3 gruptan en iyi uydukları gruba eklenir (uyum ≥ 0,15).
+   - Her aşamada birbirini engelleyenler aynı gruba girmez, uyumu negatif aday alınmaz; yerleşemeyen bir sonraki turu bekler. Bu sayede ör. 8 benzer kişi "6 + 2 bekleyen" yerine 4 + 4 kulübe ayrılır.
+5. **Kulüp:** adı, üyelerin en az 3'ünün ortak olarak en yüksek puanladığı filmden gelir ("Kara Şövalye Kulübü"). Her tur `matching_runs` tablosuna, parametreleriyle birlikte kaydedilir.
+
+İstemci (`features/clubs`) kullanıcı kulüpsüzken dakikada bir yeniden bakar; kulüp kurulunca ana ekranda adı, uyum düzeyi ("Çok yüksek uyum" vb.) ve üyeler görünür.
 
 Onboarding havuzundaki 48 başlık bu yüzden hem popüler hem "kutuplaştırıcı" seçildi: manuel puanlayan kullanıcılar arasında ortak başlık sayısını artırır ve zevkleri ayrıştırır.
+
+### Çalıştırma
+
+- **Yerel:** `npm run db:match:local` (sonucu JSON olarak yazar: aday, kurulan kulüp, bekleyen sayısı).
+- **Bulut, periyodik:** Dashboard → Database → Extensions'tan `pg_cron`'u açıp SQL Editor'da bir kez:
+  ```sql
+  select cron.schedule('kafadar-matching', '*/15 * * * *', 'select public.run_matching()');
+  ```
+  Aynı anda iki tur çalışmaz (advisory lock); çakışan çağrı `{"skipped": true}` döner.
+- **Demo:** `npm run db:seed:local` üç zevk profilinden (gişe & bilimkurgu, sanat sineması, yerli komedi & dram) 5'er demo kullanıcı yükler. Kendi hesabınla onboarding'i tamamlayıp eşleştirmeyi çalıştırınca puanlarına en yakın profilin kulübüne yerleşirsin. Demo hesapları silmek için: `delete from auth.users where email like 'demo.%@kafadar.test';`
+
+**Ölçek notu:** kesin skorlar yalnızca vektörce yakın kişiler arasında hesaplanır ve tur içinde önbelleğe alınır; doğrulama prototipi ölçeğinde (binlerce kullanıcı) tek bir SQL çağrısı yeterlidir. Çok daha büyük havuzda aynı adımlar bir Edge Function'a ya da toplu işe taşınabilir.
 
 ## Onboarding akışı
 

@@ -2,18 +2,17 @@ import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
-import { radius } from '@/theme';
+import { initials } from '@/lib/text';
+import { placeholderPalette, radius } from '@/theme';
 
 import type { Title } from '../api';
-
-// TMDB zenginleştirmesi gelene kadar posteri olmayan başlıklar için deterministik renkli kart.
-const PALETTE = ['#3A2E5C', '#5C2E3E', '#2E4A5C', '#5C4A2E', '#2E5C46', '#4A2E5C', '#5C3A2E'];
 
 type PosterProps = {
   title: Pick<Title, 'id' | 'title' | 'poster_url'>;
   width?: number;
 };
 
+// TMDB zenginleştirmesi gelene kadar posteri olmayan başlıklar için deterministik renkli kart.
 export function Poster({ title, width = 56 }: PosterProps) {
   const size = { width, height: Math.round(width * 1.5) };
 
@@ -22,22 +21,18 @@ export function Poster({ title, width = 56 }: PosterProps) {
   }
 
   return (
-    <View style={[styles.base, styles.placeholder, size, { backgroundColor: PALETTE[title.id % PALETTE.length] }]}>
+    <View
+      style={[
+        styles.base,
+        styles.placeholder,
+        size,
+        { backgroundColor: placeholderPalette[title.id % placeholderPalette.length] },
+      ]}>
       <AppText variant="bodyStrong" style={styles.initials}>
         {initials(title.title)}
       </AppText>
     </View>
   );
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((word) => word.replace(/^[^0-9A-Za-zÇĞİÖŞÜçğıöşü]+/, '').charAt(0))
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((char) => (char === 'i' ? 'İ' : char.toUpperCase()))
-    .join('');
 }
 
 const styles = StyleSheet.create({

@@ -19,6 +19,9 @@ export const colors = {
   star: '#F5B544',
 } as const;
 
+/** Posteri ya da fotoğrafı olmayan başlık/üye kartları için arka planlar */
+export const placeholderPalette = ['#3A2E5C', '#5C2E3E', '#2E4A5C', '#5C4A2E', '#2E5C46', '#4A2E5C', '#5C3A2E'] as const;
+
 export const spacing = {
   xs: 4,
   sm: 8,

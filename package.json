@@ -57,9 +57,12 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "db:test": "node --test \"tests/db/*.test.mjs\"",
+    "db:migrate:local": "supabase migration up",
+    "db:seed:local": "docker cp supabase/seed.sql supabase_db_kafadar:/tmp/seed.sql && docker exec supabase_db_kafadar psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql",
+    "db:match:local": "docker exec supabase_db_kafadar psql -U postgres -d postgres -At -c \"select public.run_matching()\"",
     "db:push": "supabase db push",
-    "db:types": "supabase gen types typescript --linked --schema public > src/types/database.types.ts",
-    "db:types:local": "supabase gen types typescript --local --schema public > src/types/database.types.ts"
+    "db:types": "supabase gen types typescript --linked --schema public > src/types/database.types.ts && npx --yes oxfmt src/types/database.types.ts",
+    "db:types:local": "supabase gen types typescript --local --schema public > src/types/database.types.ts && npx --yes oxfmt src/types/database.types.ts"
   },
   "jest": {
     "preset": "jest-expo",
