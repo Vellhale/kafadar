@@ -22,7 +22,7 @@ kafadar/
 │   │   ├── _layout.tsx           # Sağlayıcılar + kök yönlendirici (auth / onboarding / app korumaları)
 │   │   ├── (auth)/               # Oturum yok: welcome, sign-in
 │   │   ├── onboarding/           # Oturum var, onboarding bitmedi: index (yönlendirici) + 6 adım
-│   │   └── (app)/                # Onboarding tamam: (tabs)/ Keşfet · Kulüplerim · Profil + kulüp, kişi, profil düzenleme
+│   │   └── (app)/                # Onboarding tamam: (tabs)/ Keşfet · Kulüplerim · Profil + kulüp, sohbet, kişi, profil düzenleme
 │   ├── features/                 # Özellik modülleri — iş mantığı burada yaşar
 │   │   ├── auth/                 # Oturum bağlamı, giriş / kayıt
 │   │   ├── age-verification/     # Sağlayıcı arayüzü + e-Devlet mock'u
@@ -31,8 +31,10 @@ kafadar/
 │   │   ├── onboarding/           # Adım çözümleyici, ilerleme başlığı, tamamlama
 │   │   ├── discover/             # Keşfet akışı: sana benzeyen kafadarlar + önerilen kulüpler
 │   │   ├── clubs/                # Açık kulüpler: kur, katıl, ayrıl; kulüp sayfası, Kulüplerim
+│   │   ├── chat/                 # Kulüp sohbeti: Realtime, iyimser gönderim, sayfalama, silme
+│   │   ├── moderation/           # Raporla / engelle (Faz 1: yalnızca kayıt)
 │   │   └── people/               # Benzer kişiler ve herkese açık kişi sayfası
-│   ├── components/ui/            # Tasarım sistemi: AppText, Avatar, Button, Chip, Screen, TextField…
+│   ├── components/ui/            # Tasarım sistemi: ActionSheet, AppText, Avatar, Button, Chip, Screen, TextField…
 │   ├── lib/                      # Altyapı: supabase istemcisi, env doğrulama, query client, hata çevirisi
 │   ├── theme/                    # Renk, boşluk, tipografi belirteçleri (tek koyu tema)
 │   └── types/database.types.ts   # Şemadan üretilen tipler (`npm run db:types`)
@@ -44,7 +46,7 @@ kafadar/
 └── docs/ARCHITECTURE.md
 ```
 
-Sonraki görevlerde eklenecek modüller aynı kalıba oturur: `features/chat`, `features/voice`, `features/premium`, `features/moderation`. Uyum hesabı ve kulüp kuralları istemcide değil veritabanında çalışır (aşağıda).
+Sonraki görevlerde eklenecek modüller aynı kalıba oturur: `features/voice`, `features/premium`. Uyum hesabı, kulüp kuralları ve sohbet izinleri istemcide değil veritabanında çalışır (aşağıda).
 
 ### Bir özellik modülünün anatomisi
 
@@ -86,8 +88,8 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 | `taste_anchors` | Vektör boyutları | Boyut → başlık. İlk 48'i onboarding havuzu; boşlar popüler başlıklarla dolar, mevcutlar yeniden sıralanmaz. |
 | `clubs` + `club_members` | Kulüpler (4–6 kişi) | Herkes kurabilir (`created_by` kurucudur) ve katılabilir. Durum üye sayısından türetilir, en fazla 6 aktif üye tetikleyiciyle garanti (bkz. [Kulüp kuralları](#kulüp-kuralları)). Ayrılanlar `left_at` ile tutulur, yeniden katılabilir. |
 | `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`. |
-| `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), soft delete, Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). |
-| `user_blocks`, `reports` | Moderasyon kayıtları | Engellenen biriyle aynı kulübe katılınamaz; öneri ve benzer kişi listeleri engellenenleri göstermez. |
+| `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), kimliği istemci üretebilir (iyimser gönderim), Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). Silinen mesajın metni sunucuda boşaltılır; engellediğin kişinin mesajları sana gelmez (bkz. [Kulüp sohbeti](#kulüp-sohbeti)). |
+| `user_blocks`, `reports` | Moderasyon kayıtları | Engel tek yönlü gizler: engelleyen, engellenenin mesajlarını görmez. Engelli çiftler aynı kulübe katılamaz; öneri ve benzer kişi listeleri engellenenleri göstermez. Raporlar Faz 1'de yalnızca kayda geçer. |
 
 ### Güvenlik modeli
 
@@ -147,6 +149,18 @@ Onboarding havuzundaki 48 başlık bu yüzden hem popüler hem "kutuplaştırıc
 
 **Ölçek notu:** öneriler istek anında hesaplanır; listelenebilecek her kulüp için en fazla 5 üyeyle kesin skor. Doğrulama prototipi ölçeğinde (yüzlerce kulüp) bu yeterlidir. Çok daha büyük ölçekte kulüplerin ortalama vektörüyle ön eleme ya da periyodik doldurulan bir öneri tablosu eklenir.
 
+## Kulüp sohbeti
+
+Kulüp sayfasındaki "Kulüp sohbeti" kartı yalnızca üyelere görünür (`club/[id]/chat`). Okuma ve yazma izni RLS'tedir; istemcideki kontroller yalnızca deneyim içindir.
+
+- **Canlı akış:** Supabase Realtime (Postgres Changes) ile kulübün INSERT ve UPDATE olayları dinlenir. Realtime RLS'e uyar: kullanıcı yalnızca okuyabildiği mesajları alır. Bağlantı koptuktan sonra yeniden abone olununca liste tazelenir, arada kaçan mesajlar da gelir.
+- **İyimser gönderim:** mesaj kimliği istemcide üretilir (`expo-crypto`). Mesaj listede hemen "Gönderiliyor…" olarak görünür; sunucu yanıtı ve Realtime olayı aynı kimlikle tek satıra iner. Gönderilemezse mesaj listeden kalkar, yazılan metin kutuya geri döner.
+- **Sayfalama:** önce en yeni 30 mesaj gelir, yukarı kaydırdıkça daha eskiler (`created_at`, eşitlikte kimlik sırası). Aynı kişinin 5 dakika içindeki mesajları tek balon grubunda, her gün bir ayırıcıyla gösterilir (`features/chat/timeline.ts`).
+- **Silme:** kullanıcı kendi mesajını siler; metni ve silinme zamanını sunucu yazar ("Bu mesaj silindi."). Silinmiş mesaj düzenlenemez, geri alınamaz (`20261028180000_club_chat.sql`).
+- **Raporla / engelle:** başkasının mesajına basılı tutunca ya da kişi sayfasındaki "Güvenlik" bölümünden. Rapor nedenleri `report_reason` ile aynıdır ve rapor yalnızca kayda geçer. Engel tek yönlüdür: engelleyen, engellenenin eski ve yeni mesajlarını görmez (sorgu ve Realtime); engel kişi sayfasından kaldırılabilir. Android'deki `Alert` en fazla üç buton gösterdiği ve web'de çalışmadığı için seçenekler `ActionSheet` ile sorulur.
+- **Klavye:** Android'de uygulama kenardan kenara (edge-to-edge) çizildiği için pencere klavyeyle küçülmez; `KeyboardAvoidingView` da konumunu üst bileşene göre hesapladığından başlıklı ekranlarda eksik kalır. `KeyboardAvoidingContainer` (`components/ui`) klavye açıldığı anda kabın penceredeki yerini ölçer ve klavyeyle örtüşen kısım kadar alta boşluk ekler; `Screen` ve sohbet ekranı bunu kullanır. `react-native-keyboard-controller` Expo Go'da olmadığı için kullanılmadı.
+- **Sınır:** mesaj 1–2000 karakter (`MESSAGE_MAX_LENGTH` ↔ CHECK kısıtı).
+
 ## Onboarding akışı
 
 ```
@@ -170,6 +184,6 @@ complete ──complete_onboarding()──▶ (app)
 |---|---|---|
 | Yaş doğrulama (e-Devlet) | `createMockEDevletProvider()` ~1,2 sn sonra `isOver18: true` döner. Ekran "Simülasyon · Faz 1" rozetiyle "18 yaşından büyüğüm" butonu gösterir. Sunucu yalnızca `edevlet_mock` yöntemini kabul eder. | `src/features/age-verification/provider.ts` (tek satır). `submit_age_verification` kaldırılıp e-Devlet yanıtını sunucuda doğrulayan bir Edge Function eklenir. |
 | Ödeme (iyzico / uygulama içi) | Henüz eklenmedi; premium ekranları yalnızca UI olarak yapılacak. | Ödeme sağlayıcısı + yetki (entitlement) tablosu |
-| Moderasyon | `user_blocks` ve `reports` tabloları hazır; "raporla / engelle" butonları sohbet göreviyle gelecek. | Metin sınıflandırma, inceleme paneli |
+| Moderasyon | Sohbette mesaja basılı tutunca ve kişi sayfasında tek dokunuşla raporla / engelle. Raporlar yalnızca kayda geçer; engel, o kişinin mesajlarını gizler ve aynı kulübe katılmayı engeller. | Metin sınıflandırma, inceleme paneli; rapor anında mesaj metninin kopyalanması (gönderen sonradan silse de kanıt kalsın) |
 
 Reddedilme (18 yaş altı) ekranını denemek için `provider.ts` içinde `createMockEDevletProvider({ outcome: 'minor' })` kullanın.

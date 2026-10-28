@@ -20,6 +20,8 @@ for (const name of ['ada', 'bora', 'cem', 'deniz', 'ece', 'fikret', 'gul', 'haka
 let club;
 let session;
 let messageId;
+// İstemcinin ürettiği kimlikle gönderilip sonra silinen mesaj
+const deletedMessageId = '00000000-0000-4000-8000-000000000001';
 
 const ratingOf = (where) =>
   one(
@@ -384,6 +386,42 @@ describe('kulüpler, kapasite ve sohbet', () => {
     });
   });
 
+  it('istemci mesaj kimliğini kendisi verebilir (iyimser gönderim için); aynı kimlik ikinci kez kullanılamaz', () =>
+    as(user.deniz, async () => {
+      const message = await one(
+        `insert into public.chat_messages (id, club_id, session_id, body) values ($1, $2, $3, 'Ben de varım') returning id`,
+        [deletedMessageId, club, session],
+      );
+      assert.equal(message.id, deletedMessageId);
+      await assert.rejects(
+        rows(`insert into public.chat_messages (id, club_id, body) values ($1, $2, 'tekrar')`, [deletedMessageId, club]),
+        /chat_messages_pkey/,
+      );
+    }));
+
+  it('gönderen mesajını siler: içerik silinir, silinen mesaj düzenlenemez ve geri alınamaz', async () => {
+    await as(user.deniz, async () => {
+      const deleted = await one(
+        `update public.chat_messages set deleted_at = '2000-01-01' where id = $1 returning body, deleted_at, edited_at`,
+        [deletedMessageId],
+      );
+      assert.equal(deleted.body, 'Bu mesaj silindi.');
+      assert.ok(deleted.deleted_at > new Date('2001-01-01'), 'silinme zamanını sunucu yazar');
+      assert.equal(deleted.edited_at, null);
+      await assert.rejects(
+        rows(`update public.chat_messages set body = 'geri geldim' where id = $1`, [deletedMessageId]),
+        /MESSAGE_DELETED/,
+      );
+      await assert.rejects(rows('update public.chat_messages set deleted_at = null where id = $1', [deletedMessageId]), /MESSAGE_DELETED/);
+    });
+    await as(user.bora, async () => {
+      assert.deepEqual(await one('select body, deleted_at is not null as deleted from public.chat_messages where id = $1', [deletedMessageId]), {
+        body: 'Bu mesaj silindi.',
+        deleted: true,
+      });
+    });
+  });
+
   for (const [name, label] of [
     ['hakan', 'üye olmayan'],
     ['gul', 'kulüpten ayrılan'],
@@ -417,6 +455,8 @@ describe('kulüpler, kapasite ve sohbet', () => {
       session_id: null,
       club_id: club,
     });
+    // Silme tetikleyicisi yalnızca içerik değişikliğini engeller; bu sistem güncellemesi silinmiş mesajda da çalışır
+    assert.equal((await one('select session_id from public.chat_messages where id = $1', [deletedMessageId])).session_id, null);
   });
 });
 
@@ -440,6 +480,24 @@ describe('engelle / raporla', () => {
       );
       assert.deepEqual(report, { reporter_id: user.ada, status: 'open' });
     }));
+
+  it('engellenen kişinin mesajları engelleyene gelmez; diğer üyeler görür, engel kalkınca geri gelir', async () => {
+    const fromBora = await as(user.bora, async () =>
+      (await one(`insert into public.chat_messages (club_id, body) values ($1, 'Selam kulüp!') returning id`, [club])).id,
+    );
+    const seenBy = (name) =>
+      as(user[name], async () => (await rows('select id from public.chat_messages where id = $1', [fromBora])).length === 1);
+
+    assert.equal(await seenBy('ada'), false);
+    assert.equal(await seenBy('deniz'), true);
+    // Engel tek yönlü: bora, ada'nın mesajlarını görmeye devam eder
+    await as(user.bora, async () => {
+      assert.equal((await rows('select id from public.chat_messages where sender_id = $1', [user.ada])).length, 1);
+    });
+
+    await as(user.ada, () => rows('delete from public.user_blocks where blocked_id = $1', [user.bora]));
+    assert.equal(await seenBy('ada'), true);
+  });
 
   it('kendini engelleyemez, rapor durumunu değiştiremez, yalnızca kendi raporlarını görür', () =>
     as(user.ada, async () => {

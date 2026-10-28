@@ -1,17 +1,10 @@
 import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme';
+
+import { KeyboardAvoidingContainer } from './KeyboardAvoidingContainer';
 
 type ScreenProps = {
   children: ReactNode;
@@ -38,7 +31,7 @@ export function Screen({
 }: ScreenProps) {
   return (
     <SafeAreaView style={styles.root} edges={edges}>
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingContainer>
         {scroll ? (
           <ScrollView
             style={styles.fill}
@@ -61,7 +54,7 @@ export function Screen({
           <View style={[styles.fill, styles.content, contentStyle]}>{children}</View>
         )}
         {footer ? <View style={styles.footer}>{footer}</View> : null}
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingContainer>
     </SafeAreaView>
   );
 }

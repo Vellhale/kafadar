@@ -17,9 +17,10 @@ type ClubDetailScreenProps = {
   clubId: string;
   onBack: () => void;
   onOpenPerson: (userId: string) => void;
+  onOpenChat: () => void;
 };
 
-export function ClubDetailScreen({ clubId, onBack, onOpenPerson }: ClubDetailScreenProps) {
+export function ClubDetailScreen({ clubId, onBack, onOpenPerson, onOpenChat }: ClubDetailScreenProps) {
   const userId = useUserId();
   const insets = useSafeAreaInsets();
   const club = useClub(clubId);
@@ -94,7 +95,22 @@ export function ClubDetailScreen({ clubId, onBack, onOpenPerson }: ClubDetailScr
         ) : null}
 
         {data.isMember ? (
-          <Button title="Kulüpten ayrıl" variant="secondary" loading={leave.isPending} onPress={confirmLeave} />
+          <Pressable
+            onPress={onOpenChat}
+            accessibilityRole="button"
+            accessibilityLabel="Kulüp sohbetini aç"
+            style={({ pressed }) => [styles.chatCard, pressed && styles.pressed]}>
+            <View style={styles.chatIcon}>
+              <Ionicons name="chatbubbles" size={22} color={colors.onAccent} />
+            </View>
+            <View style={styles.chatText}>
+              <AppText variant="bodyStrong">Kulüp sohbeti</AppText>
+              <AppText variant="caption" tone="muted">
+                Filmleri konuşmak için kulüp arkadaşlarına yaz.
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.textSubtle} />
+          </Pressable>
         ) : (
           <Button
             title={full ? 'Kulüp dolu' : 'Kulübe katıl'}
@@ -139,13 +155,16 @@ export function ClubDetailScreen({ clubId, onBack, onOpenPerson }: ClubDetailScr
         </View>
 
         {data.isMember ? (
-          <View style={styles.upcoming}>
-            <Ionicons name="chatbubbles-outline" size={22} color={colors.accent} />
-            <AppText variant="bodyStrong">Sohbet ve oturumlar yakında</AppText>
-            <AppText variant="caption" tone="muted">
-              Kulüp sohbeti ve 45–60 dakikalık sesli oturumlar sonraki adımda burada olacak.
-            </AppText>
-          </View>
+          <>
+            <View style={styles.upcoming}>
+              <Ionicons name="mic-outline" size={22} color={colors.accent} />
+              <AppText variant="bodyStrong">Sesli oturumlar yakında</AppText>
+              <AppText variant="caption" tone="muted">
+                45–60 dakikalık planlı sesli oturumlar sonraki adımda burada olacak.
+              </AppText>
+            </View>
+            <Button title="Kulüpten ayrıl" variant="secondary" loading={leave.isPending} onPress={confirmLeave} />
+          </>
         ) : null}
       </View>
     </ScrollView>
@@ -193,6 +212,28 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  chatCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chatIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
+  chatText: {
+    flex: 1,
+    gap: 2,
   },
   memberText: {
     flex: 1,

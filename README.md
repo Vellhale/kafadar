@@ -51,7 +51,7 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm start` | Geliştirme sunucusu |
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
-| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, metin yardımcıları) |
+| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, metin yardımcıları) |
 | `npm run db:test` | Şema, uyum ve kulüp kuralı testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
@@ -75,3 +75,17 @@ npm run db:seed:local
 ```
 
 Telefonda onboarding'i tamamlayınca **Keşfet** sekmesinde puanlarına en çok benzeyen kafadarları ve uyumuna göre sıralanmış kulüpleri görürsün. Bir kulübe "Katıl"la girebilir, kulüp sayfasından üyelere bakabilir ya da sağ alttaki **+** ile kendi kulübünü kurabilirsin. Kulüpler 4 kişide aktifleşir, en fazla 6 kişi olur; aynı anda en fazla 3 kulüpte olabilirsin. Uyum hesabının ayrıntıları: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#uyum-ve-öneriler)
+
+## Sohbeti denemek (yerel)
+
+Bir kulübe katıldıktan sonra kulüp sayfasındaki **Kulüp sohbeti** kartına dokun. Demo hesaplarla giriş yapılamadığı için karşı tarafın mesajını veritabanından gönderebilirsin; mesaj telefonda anında belirir. Örneğin Bilimkurgu Gecesi'nde Mert adına:
+
+```bash
+docker exec supabase_db_kafadar psql -U postgres -c "insert into public.chat_messages (club_id, sender_id, body) values (md5('demo-club:bilimkurgu')::uuid, md5('demo.mert@kafadar.test')::uuid, 'Selam! Bu hafta ne izliyoruz?')"
+```
+
+Kendi mesajını silmek, başkasının mesajını raporlamak ya da kişiyi engellemek için mesaja basılı tut. Engeli kişi sayfasındaki **Güvenlik** bölümünden kaldırabilirsin. Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#kulüp-sohbeti)
+
+## Claude Code ile tarayıcı kontrolü
+
+Proje kökündeki `.mcp.json`, Claude Code için Playwright MCP sunucusunu tanımlar (Pixel 7 görünümü, her oturumda temiz profil). Claude Code ilk açılışta bu sunucuya güvenip güvenmediğini sorar. Ekran görüntüleri ve konsol kayıtları `.playwright-mcp/` klasörüne yazılır, git'e girmez. Web sürümü ekran klavyesini ve dokunmatik hareketleri taklit edemediği için bunlar telefonda denenmelidir.

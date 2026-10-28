@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 
 import { colors } from '@/theme';
 
-// Ana uygulama: alt sekmeler + üstlerine açılan sayfalar (kulüp, kişi, düzenleme).
+// Ana uygulama: alt sekmeler + üstlerine açılan sayfalar (kulüp, sohbet, kişi, düzenleme).
 export default function AppLayout() {
   return (
     <Stack
@@ -14,7 +14,8 @@ export default function AppLayout() {
         headerShadowVisible: false,
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="club/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="club/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="club/[id]/chat" options={{ headerShown: false }} />
       <Stack.Screen name="club/new" options={{ title: 'Kulüp kur', presentation: 'modal' }} />
       <Stack.Screen name="person/[id]" options={{ title: '' }} />
       <Stack.Screen name="edit-profile" options={{ title: 'Profili düzenle' }} />

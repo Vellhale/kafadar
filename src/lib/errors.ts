@@ -14,6 +14,7 @@ const MESSAGES: Record<string, string> = {
   CLUB_LIMIT_REACHED: 'En fazla 3 kulübe üye olabilirsin; önce birinden ayrıl.',
   CLUB_NOT_FOUND: 'Kulüp bulunamadı ya da kapanmış.',
   CLUB_HAS_BLOCKED_MEMBER: 'Bu kulüpte engellediğin ya da seni engelleyen biri var.',
+  MESSAGE_DELETED: 'Bu mesaj silinmiş.',
   // Supabase Auth hata kodları
   invalid_credentials: 'E-posta veya şifre hatalı.',
   user_already_exists: 'Bu e-postayla kayıtlı bir hesap zaten var.',
@@ -38,6 +39,10 @@ export function toUserMessage(error: unknown, fallback = 'Bir şeyler ters gitti
   // 23505: unique_violation
   if (errorCode === '23505' && text.includes('username')) {
     return 'Bu kullanıcı adı alınmış, başka bir tane dene.';
+  }
+  // 42501: RLS ya da yetki (ör. kulüpten ayrıldıktan sonra sohbete yazmak)
+  if (errorCode === '42501') {
+    return 'Bunu yapmaya yetkin yok.';
   }
   if (text.includes('Network request failed') || text.includes('Failed to fetch')) {
     return 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.';
