@@ -34,6 +34,8 @@ cp .env.example .env
 
 `.env` dosyasına Dashboard → Project Settings → API sayfasındaki proje URL'sini ve publishable (veya anon) anahtarı yaz. `service_role` anahtarını asla buraya koyma.
 
+Yerel Supabase (Docker) ile çalışırken adres `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` olur. Telefondaki geliştirme sürümü bu adresi kendiliğinden Metro'nun çalıştığı bilgisayarın ağdaki adresine çevirir (`src/lib/devHost.ts`). Bilgisayarın IP'si değişirse (ör. telefonun hotspot'u yeni adres verdiyse) `.env`'e dokunma: Metro'yu yeniden başlat ve telefondan yeni QR kodla ya da yeni adresle bağlan.
+
 ### 4. Çalıştır
 
 ```bash
