@@ -11,9 +11,21 @@ import { profileFormSchema, type ProfileFormValues } from '../schema';
 
 type ProfileSetupScreenProps = {
   onSaved: () => void;
+  /** Onboarding'deki tanıtım başlığı; düzenleme ekranında navigasyon başlığı yeterli olduğu için null */
+  heading?: { title: string; subtitle: string } | null;
+  submitLabel?: string;
 };
 
-export function ProfileSetupScreen({ onSaved }: ProfileSetupScreenProps) {
+const ONBOARDING_HEADING = {
+  title: 'Seni nasıl tanıyalım?',
+  subtitle: 'Kulüp arkadaşların ve kafadarlar seni bu bilgilerle görecek.',
+};
+
+export function ProfileSetupScreen({
+  onSaved,
+  heading = ONBOARDING_HEADING,
+  submitLabel = 'Kaydet ve devam et',
+}: ProfileSetupScreenProps) {
   const profile = useMyProfile();
   const update = useUpdateProfile();
   const [values, setValues] = useState<ProfileFormValues>(() => ({
@@ -41,11 +53,13 @@ export function ProfileSetupScreen({ onSaved }: ProfileSetupScreenProps) {
     <Screen
       scroll
       edges={['bottom']}
-      footer={<Button title="Kaydet ve devam et" loading={update.isPending} onPress={handleSave} />}>
-      <View style={styles.header}>
-        <AppText variant="title">Seni nasıl tanıyalım?</AppText>
-        <AppText tone="muted">Kulüp arkadaşların seni bu bilgilerle görecek.</AppText>
-      </View>
+      footer={<Button title={submitLabel} loading={update.isPending} onPress={handleSave} />}>
+      {heading ? (
+        <View style={styles.header}>
+          <AppText variant="title">{heading.title}</AppText>
+          <AppText tone="muted">{heading.subtitle}</AppText>
+        </View>
+      ) : null}
 
       <TextField
         label="Görünen ad"

@@ -12,3 +12,9 @@ export function initials(name: string, max = 2): string {
     .map((char) => (char === 'i' ? 'İ' : char.toUpperCase()))
     .join('');
 }
+
+/** "Arda (demo)" → "Arda", "Abdullah Coşar" → "Abdullah": hikâye balonları gibi dar alanlar için */
+export function firstName(displayName: string | null, username: string | null): string {
+  const name = displayName?.replace(/\s*\(.*\)\s*$/, '').trim() || username || 'Kafadar';
+  return name.split(/\s+/)[0];
+}

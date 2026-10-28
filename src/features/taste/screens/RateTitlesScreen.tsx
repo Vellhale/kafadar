@@ -11,9 +11,13 @@ import { useRateTitle, useRatingCandidates, useRatingCounts } from '../queries';
 
 type RateTitlesScreenProps = {
   onContinue: () => void;
+  /** Uygulama içinde (onboarding dışında) "Bitti" gibi farklı bir metin */
+  continueLabel?: string;
+  /** Liste başındaki tanıtım metni; üstte navigasyon başlığı varsa gizlenebilir */
+  showIntro?: boolean;
 };
 
-export function RateTitlesScreen({ onContinue }: RateTitlesScreenProps) {
+export function RateTitlesScreen({ onContinue, continueLabel = 'Devam et', showIntro = true }: RateTitlesScreenProps) {
   const candidates = useRatingCandidates();
   const counts = useRatingCounts();
   const rate = useRateTitle();
@@ -46,7 +50,7 @@ export function RateTitlesScreen({ onContinue }: RateTitlesScreenProps) {
             </AppText>
           ) : null}
           <Button
-            title={remaining > 0 ? `${remaining} puan daha` : 'Devam et'}
+            title={remaining > 0 ? `${remaining} puan daha` : continueLabel}
             disabled={remaining > 0}
             onPress={onContinue}
           />
@@ -68,12 +72,15 @@ export function RateTitlesScreen({ onContinue }: RateTitlesScreenProps) {
         sections={buildSections(candidates.data)}
         keyExtractor={(item) => String(item.title.id)}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <AppText variant="title">Zevkini tanıyalım</AppText>
-            <AppText tone="muted">
-              İzlediğin filmleri puanla, izlemediklerini geç. Ne kadar çok puanlarsan kulübün o kadar isabetli olur.
-            </AppText>
-          </View>
+          showIntro ? (
+            <View style={styles.header}>
+              <AppText variant="title">Zevkini tanıyalım</AppText>
+              <AppText tone="muted">
+                İzlediğin filmleri puanla, izlemediklerini geç. Ne kadar çok puanlarsan önerilen kulüpler ve kafadarlar o
+                kadar isabetli olur.
+              </AppText>
+            </View>
+          ) : undefined
         }
         renderSectionHeader={({ section }) => (
           <AppText variant="overline" tone="muted" style={styles.sectionHeader}>

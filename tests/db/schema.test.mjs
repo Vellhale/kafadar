@@ -54,7 +54,7 @@ describe('genel güvenlik', () => {
 });
 
 describe('profiller ve kolon yetkileri', () => {
-  it('kendi profilini görür, kulüp arkadaşı olmayanınkini göremez', () =>
+  it('kendi profilini görür, onboarding’i bitmemiş başka bir profili göremez', () =>
     as(user.ada, async () => {
       assert.equal((await rows('select id from public.profiles where id = $1', [user.ada])).length, 1);
       assert.deepEqual(await rows('select id from public.profiles where id = $1', [user.bora]), []);
@@ -341,14 +341,16 @@ describe('kulüpler, kapasite ve sohbet', () => {
     );
   });
 
-  it('üye kulübünü, kulüp arkadaşlarını ve aktif üye listesini görür', () =>
-    as(user.ada, async () => {
+  it('kulüpler ve aktif üye listeleri keşif için görünür; profiller onboarding bitince görünür', async () => {
+    await as(user.ada, async () => {
       assert.equal((await rows('select id from public.clubs')).length, 1);
-      assert.deepEqual(await rows('select id from public.profiles where id = any($1::uuid[])', [[user.bora, user.hakan]]), [
-        { id: user.bora },
-      ]);
       assert.equal((await rows('select 1 from public.club_members where left_at is null')).length, 6);
-    }));
+    });
+    await as(user.hakan, async () => {
+      const visible = await rows('select id from public.profiles where id = any($1::uuid[])', [[user.ada, user.bora]]);
+      assert.deepEqual(visible, [{ id: user.ada }]);
+    });
+  });
 
   it('mesaj gönderir; gönderen otomatik atanır ve sahtelenemez', () =>
     as(user.ada, async () => {
@@ -386,10 +388,10 @@ describe('kulüpler, kapasite ve sohbet', () => {
     ['hakan', 'üye olmayan'],
     ['gul', 'kulüpten ayrılan'],
   ]) {
-    it(`${label} kullanıcı kulübü ve mesajları göremez, mesaj gönderemez`, () =>
+    it(`${label} kullanıcı kulübü keşfette görür ama mesajları göremez ve gönderemez`, () =>
       as(user[name], async () => {
+        assert.equal((await rows('select id from public.clubs')).length, 1);
         assert.deepEqual(await rows('select id from public.chat_messages'), []);
-        assert.deepEqual(await rows('select id from public.clubs'), []);
         await assert.rejects(
           rows(`insert into public.chat_messages (club_id, body) values ($1, 'selam')`, [club]),
           /row-level security/,
@@ -459,7 +461,8 @@ describe('pgvector zevk vektörleri', () => {
   it('kosinüs benzerliğine göre en yakın komşuyu bulur', async () => {
     const vector = (f) => `[${Array.from({ length: 256 }, (_, i) => f(i).toFixed(4)).join(',')}]`;
     await rows(
-      `insert into public.taste_vectors (user_id, embedding, rated_count) values ($1, $2, 13), ($3, $4, 20), ($5, $6, 15)`,
+      `insert into public.taste_vectors (user_id, embedding, rated_count) values ($1, $2, 13), ($3, $4, 20), ($5, $6, 15)
+       on conflict (user_id) do update set embedding = excluded.embedding`,
       [
         user.ada,
         vector((i) => Math.sin(i)),

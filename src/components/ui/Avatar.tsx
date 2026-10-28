@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
+import { pickBySeed } from '@/lib/seed';
 import { initials } from '@/lib/text';
-import { placeholderPalette } from '@/theme';
+import { colors, placeholderPalette } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -10,26 +11,28 @@ type AvatarProps = {
   /** Rengi belirler; aynı kişi her yerde aynı renkte görünsün diye kullanıcı kimliği verilir. */
   seed: string;
   size?: number;
+  /** Hikâye tarzı vurgulu çerçeve */
+  ring?: boolean;
 };
 
-export function Avatar({ name, seed, size = 40 }: AvatarProps) {
-  return (
+export function Avatar({ name, seed, size = 40, ring = false }: AvatarProps) {
+  const circle = (
     <View
       style={[
         styles.base,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: colorFor(seed) },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: pickBySeed(placeholderPalette, seed) },
       ]}>
-      <AppText variant="caption" style={styles.text}>
+      <AppText style={[styles.text, { fontSize: Math.max(11, size * 0.36), lineHeight: Math.max(14, size * 0.44) }]}>
         {initials(name)}
       </AppText>
     </View>
   );
-}
 
-function colorFor(seed: string): string {
-  let hash = 0;
-  for (let index = 0; index < seed.length; index++) hash = (hash * 31 + seed.charCodeAt(index)) | 0;
-  return placeholderPalette[Math.abs(hash) % placeholderPalette.length];
+  if (!ring) return circle;
+
+  return (
+    <View style={[styles.ring, { width: size + 8, height: size + 8, borderRadius: (size + 8) / 2 }]}>{circle}</View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -38,7 +41,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: {
-    color: 'rgba(255, 255, 255, 0.9)',
+    color: 'rgba(255, 255, 255, 0.92)',
     fontWeight: '700',
+  },
+  ring: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.accent,
   },
 });

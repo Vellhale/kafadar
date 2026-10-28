@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -14,16 +15,27 @@ import { colors, spacing } from '@/theme';
 
 type ScreenProps = {
   children: ReactNode;
-  /** İçerik kaydırılabilir olsun mu (formlar ve uzun metinler için). */
+  /** İçerik kaydırılabilir olsun mu (formlar, akışlar ve uzun metinler için). */
   scroll?: boolean;
   /** Altta sabit duran alan (ana eylem butonları). */
   footer?: ReactNode;
-  /** Üstte navigasyon başlığı varsa 'top' çıkarılmalı. */
+  /** Üstte navigasyon başlığı ya da altta sekme çubuğu varsa ilgili kenar çıkarılmalı. */
   edges?: Edge[];
   contentStyle?: StyleProp<ViewStyle>;
+  /** Aşağı çekip yenileme (yalnızca `scroll` ile) */
+  refreshing?: boolean;
+  onRefresh?: () => void;
 };
 
-export function Screen({ children, scroll = false, footer, edges = ['top', 'bottom'], contentStyle }: ScreenProps) {
+export function Screen({
+  children,
+  scroll = false,
+  footer,
+  edges = ['top', 'bottom'],
+  contentStyle,
+  refreshing = false,
+  onRefresh,
+}: ScreenProps) {
   return (
     <SafeAreaView style={styles.root} edges={edges}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -31,7 +43,18 @@ export function Screen({ children, scroll = false, footer, edges = ['top', 'bott
           <ScrollView
             style={styles.fill}
             contentContainerStyle={[styles.content, contentStyle]}
-            keyboardShouldPersistTaps="handled">
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              onRefresh ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={colors.accent}
+                  colors={[colors.accent]}
+                  progressBackgroundColor={colors.surfaceRaised}
+                />
+              ) : undefined
+            }>
             {children}
           </ScrollView>
         ) : (

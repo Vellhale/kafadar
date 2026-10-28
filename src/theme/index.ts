@@ -22,6 +22,17 @@ export const colors = {
 /** Posteri ya da fotoğrafı olmayan başlık/üye kartları için arka planlar */
 export const placeholderPalette = ['#3A2E5C', '#5C2E3E', '#2E4A5C', '#5C4A2E', '#2E5C46', '#4A2E5C', '#5C3A2E'] as const;
 
+/** Kulüp kapakları: koyu, sinematik gradyanlar (açık → koyu) */
+export const coverGradients = [
+  ['#6D3BB3', '#1B1033'],
+  ['#B4441A', '#2A0F06'],
+  ['#0E8AA8', '#082F3A'],
+  ['#C27A12', '#2B1604'],
+  ['#4D7C16', '#141F06'],
+  ['#B3164A', '#2A0510'],
+  ['#2C5BE0', '#0B1640'],
+] as const;
+
 export const spacing = {
   xs: 4,
   sm: 8,

@@ -22,27 +22,29 @@ kafadar/
 │   │   ├── _layout.tsx           # Sağlayıcılar + kök yönlendirici (auth / onboarding / app korumaları)
 │   │   ├── (auth)/               # Oturum yok: welcome, sign-in
 │   │   ├── onboarding/           # Oturum var, onboarding bitmedi: index (yönlendirici) + 6 adım
-│   │   └── (app)/                # Onboarding tamam: ana uygulama (kulüp, sohbet, oturum rotaları buraya)
+│   │   └── (app)/                # Onboarding tamam: (tabs)/ Keşfet · Kulüplerim · Profil + kulüp, kişi, profil düzenleme
 │   ├── features/                 # Özellik modülleri — iş mantığı burada yaşar
 │   │   ├── auth/                 # Oturum bağlamı, giriş / kayıt
 │   │   ├── age-verification/     # Sağlayıcı arayüzü + e-Devlet mock'u
-│   │   ├── profile/              # Profil sorguları, form şeması
-│   │   ├── taste/                # Zevk profili: CSV içe aktarma, manuel puanlama
+│   │   ├── profile/              # Profil sorguları, form şeması, profil sekmesi
+│   │   ├── taste/                # Zevk profili: CSV içe aktarma, manuel puanlama, uyum yüzdesi
 │   │   ├── onboarding/           # Adım çözümleyici, ilerleme başlığı, tamamlama
-│   │   └── clubs/                # Eşleşilen kulüp, uyum düzeyi ve üyeler
-│   ├── components/ui/            # Tasarım sistemi: AppText, Button, Screen, TextField, ProgressBar…
+│   │   ├── discover/             # Keşfet akışı: sana benzeyen kafadarlar + önerilen kulüpler
+│   │   ├── clubs/                # Açık kulüpler: kur, katıl, ayrıl; kulüp sayfası, Kulüplerim
+│   │   └── people/               # Benzer kişiler ve herkese açık kişi sayfası
+│   ├── components/ui/            # Tasarım sistemi: AppText, Avatar, Button, Chip, Screen, TextField…
 │   ├── lib/                      # Altyapı: supabase istemcisi, env doğrulama, query client, hata çevirisi
 │   ├── theme/                    # Renk, boşluk, tipografi belirteçleri (tek koyu tema)
 │   └── types/database.types.ts   # Şemadan üretilen tipler (`npm run db:types`)
 ├── supabase/
 │   ├── config.toml
 │   ├── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
-│   └── seed.sql                  # Yalnızca yerel: eşleştirmeyi denemek için 15 demo kullanıcı
-├── tests/db/                     # Şema ve eşleştirme testleri (PGlite + node:test) — `npm run db:test`
+│   └── seed.sql                  # Yalnızca yerel: 15 demo kullanıcı ve 5 demo kulüp
+├── tests/db/                     # Şema, uyum ve kulüp kuralı testleri (PGlite + node:test) — `npm run db:test`
 └── docs/ARCHITECTURE.md
 ```
 
-Sonraki görevlerde eklenecek modüller aynı kalıba oturur: `features/chat`, `features/voice`, `features/premium`, `features/moderation`. Eşleştirme istemcide değil veritabanında çalışır (aşağıda).
+Sonraki görevlerde eklenecek modüller aynı kalıba oturur: `features/chat`, `features/voice`, `features/premium`, `features/moderation`. Uyum hesabı ve kulüp kuralları istemcide değil veritabanında çalışır (aşağıda).
 
 ### Bir özellik modülünün anatomisi
 
@@ -70,8 +72,7 @@ features/<özellik>/
 auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_anchors   (vektör boyutları)
                            ├─1:1─ taste_vectors            (pgvector, 256 boyut)
                            ├─< club_members >── clubs ─┬─< club_sessions   (45–60 dk, LiveKit odası)
-                           │                           ├─< chat_messages   (Realtime)
-                           │                           └── matching_runs   (kulübü kuran tur)
+                           │                           └─< chat_messages   (Realtime)
                            ├─< user_blocks
                            └─< reports
 ```
@@ -81,54 +82,70 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 | `profiles` | Kullanıcılar | `auth.users` kaydında tetikleyiciyle açılır. Yaş için yalnızca `age_verified_at` + yöntem tutulur; doğum tarihi/TCKN saklanmaz. |
 | `titles` | Film/dizi kataloğu | `search_keys`: başlık, orijinal ad ve alternatif adların normalize hali (CSV eşleştirmesi). `onboarding_rank`: manuel puanlama havuzu (48 başlık). |
 | `ratings` | Beğeniler / film puanları | 0,5–5 yarım yıldız. `rating = null` → "izlendi" (Netflix). Kaynak: `manual` / `letterboxd` / `netflix`. |
-| `taste_vectors` | Eşleştirme girdisi | Taban çizgisinden sapma vektörü + HNSW kosinüs indeksi. İstemci erişemez. |
+| `taste_vectors` | Uyum girdisi | Taban çizgisinden sapma vektörü + HNSW kosinüs indeksi. Puan eklenince, değişince ya da silinince tetikleyiciyle yenilenir. İstemci erişemez. |
 | `taste_anchors` | Vektör boyutları | Boyut → başlık. İlk 48'i onboarding havuzu; boşlar popüler başlıklarla dolar, mevcutlar yeniden sıralanmaz. |
-| `matching_runs` | Eşleştirme kaydı | Her turun aday sayısı, kurulan kulüp, eşleşen kişi ve parametreleri. Kulüpler `matching_run_id` ile bağlanır. |
-| `clubs` + `club_members` | Eşleşen gruplar | En fazla 6 aktif üye tetikleyiciyle garanti; alt sınır (4) eşleştirmede. Ayrılanlar `left_at` ile tutulur. |
+| `clubs` + `club_members` | Kulüpler (4–6 kişi) | Herkes kurabilir (`created_by` kurucudur) ve katılabilir. Durum üye sayısından türetilir, en fazla 6 aktif üye tetikleyiciyle garanti (bkz. [Kulüp kuralları](#kulüp-kuralları)). Ayrılanlar `left_at` ile tutulur, yeniden katılabilir. |
 | `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`. |
 | `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), soft delete, Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). |
-| `user_blocks`, `reports` | Moderasyon kayıtları | Engellenen çiftler eşleştirmede aynı kulübe konmayacak. |
+| `user_blocks`, `reports` | Moderasyon kayıtları | Engellenen biriyle aynı kulübe katılınamaz; öneri ve benzer kişi listeleri engellenenleri göstermez. |
 
 ### Güvenlik modeli
 
 - Tüm tablolarda RLS açık; `anon` rolü hiçbir tabloya erişemez.
 - **Kolon yetkileri:** istemci `profiles` içinde yalnızca `username`, `display_name`, `bio`, `avatar_url` alanlarını güncelleyebilir. `age_verified_at` ve `onboarding_completed_at` yalnızca RPC'lerle değişir.
-- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`. Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
+- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`. Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
+- **Görünürlük:** Keşfet akışı için onboarding'i bitmiş profiller, arşivlenmemiş kulüpler ve aktif üyelikler oturum açmış herkese görünür. Puanlar ve zevk vektörleri yalnızca sahibine açıktır; kullanıcı başkalarının puanını değil, yalnızca kendisiyle olan uyumu RPC'lerden alır. Kulüp sohbetini yalnızca aktif üyeler okur ve yazar.
 - RLS yardımcı fonksiyonları API'ye kapalı `private` şemasındadır.
 - Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır.
 
 Bu davranışların tamamı `tests/db/schema.test.mjs` içinde uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
 
-## Eşleştirme servisi
+## Uyum ve öneriler
 
-Tamamı veritabanında çalışır: `public.run_matching()` (`supabase/migrations/20261028100000_matching.sql`). Böylece pg_cron ile zamanlanabilir, ayrı bir sunucu gerekmez ve aynı mantık `npm run db:test` ile test edilir.
+Kulübe otomatik yerleştirme yoktur: herkes istediği kulübe katılır ya da kendi kulübünü kurar. Zevk uyumu yalnızca **öneri ve sıralama** için kullanılır. Hesap veritabanında çalışır (`20261028100000_matching.sql`, `20261028140000_open_clubs.sql`); istemci yalnızca RPC çağırır ve aynı mantık `npm run db:test` ile test edilir.
 
-1. **Havuz:** onboarding'i tamamlamış, aktif bir kulübü olmayan kullanıcılar.
-2. **Zevk vektörü (pgvector):** 256 boyut; her boyut bir çapa başlık (`taste_anchors`). Değer = puan − kullanıcının taban çizgisi; puanlanmayan boyut 0.
-   - **Taban çizgisi:** ortalama puan, 3 puanlık 5 sanal oyla sönümlenmiş. Düz ortalama, her filme aynı puanı veren kullanıcıda (ör. on filme 5 yıldız) bütün sapmaları sıfırlar ve kişi hiç eşleşemezdi. Sönümlemeyle bu kişi "bu filmleri sevenlerle" eşleşir.
-3. **Kesin uyum skoru:** ortak puanlanan başlıklarda sapmaların kosinüs benzerliği (Pearson korelasyonunun kullanıcı taban çizgisiyle merkezlenmiş türevi) × n / (n + 10). 3'ten az ortak başlıkta skor tanımsızdır, nötr (0) sayılır.
-4. **Kısıtlı kümeleme:**
-   - *Komşuluk gücü:* her kullanıcının vektörce en yakın 20 kişisiyle kesin skorlarından en iyi 3'ünün ortalaması.
-   - *Çekirdek (4 kişi):* komşuluğu en güçlü kişiden başlanır; gruba ortalama uyumu en yüksek aday eklenir. Aday, buradaki uyumu kendi komşuluk gücünün %60'ından azsa alınmaz — başka bir grupta çok daha iyi uyacak kişi "kapılmaz".
-   - *Ekleme (5–6 kişi):* artan kişiler, ortalama vektörü kendilerine en yakın 3 gruptan en iyi uydukları gruba eklenir (uyum ≥ 0,15).
-   - Her aşamada birbirini engelleyenler aynı gruba girmez, uyumu negatif aday alınmaz; yerleşemeyen bir sonraki turu bekler. Bu sayede ör. 8 benzer kişi "6 + 2 bekleyen" yerine 4 + 4 kulübe ayrılır.
-5. **Kulüp:** adı, üyelerin en az 3'ünün ortak olarak en yüksek puanladığı filmden gelir ("Kara Şövalye Kulübü"). Her tur `matching_runs` tablosuna, parametreleriyle birlikte kaydedilir.
+1. **Zevk vektörü (pgvector):** 256 boyut; her boyut bir çapa başlık (`taste_anchors`). Değer = puan − kullanıcının taban çizgisi; puanlanmayan boyut 0. Puanlar değişince deyim düzeyindeki tetikleyiciler vektörü yeniler (500 satırlık bir CSV parçası için tek hesap).
+   - **Taban çizgisi:** ortalama puan, 3 puanlık 5 sanal oyla sönümlenmiş. Düz ortalama, her filme aynı puanı veren kullanıcıda (ör. on filme 5 yıldız) bütün sapmaları sıfırlar ve kişi kimseyle uyuşamazdı. Sönümlemeyle bu kişi "bu filmleri sevenlerle" uyuşur.
+2. **Kesin uyum skoru (`taste_similarity`):** ortak puanlanan başlıklarda sapmaların kosinüs benzerliği (Pearson korelasyonunun kullanıcı taban çizgisiyle merkezlenmiş türevi) × n / (n + 10). 3'ten az ortak başlıkta skor tanımsızdır.
+3. **Arayüzdeki yüzde:** `50 + 50 · tanh(3 · skor)` (`features/taste/compatibility.ts`); skor tanımsızsa "Yeni" yazar.
+4. **Kulübe uyum:** kullanıcının kulübün aktif üyeleriyle kesin skorlarının ortalaması; tanımsız skorlar sayılmaz.
 
-İstemci (`features/clubs`) kullanıcı kulüpsüzken dakikada bir yeniden bakar; kulüp kurulunca ana ekranda adı, uyum düzeyi ("Çok yüksek uyum" vb.) ve üyeler görünür.
+| RPC | Ne döner |
+|---|---|
+| `get_club_recommendations` | Dolu olmayan, üyesi olmadığın, engellediğin ya da seni engelleyen birinin bulunmadığı kulüpler. Önce uyum, sonra üye sayısı, sonra yenilik. |
+| `get_my_clubs`, `get_club` | Aynı kart biçimi (`club_card`): ad, açıklama, durum, üye sayısı, üye olup olmadığın, uyum ve üyeler (önce kurucu). |
+| `get_similar_people` | Vektörce en yakın 40 kişi kesin skorla yeniden sıralanır; yalnızca uyumu pozitif olanlar, engellenenler hariç. |
+| `person_compatibility` | Bir kişiyle kesin skorun (kişi sayfası). |
 
 Onboarding havuzundaki 48 başlık bu yüzden hem popüler hem "kutuplaştırıcı" seçildi: manuel puanlayan kullanıcılar arasında ortak başlık sayısını artırır ve zevkleri ayrıştırır.
 
-### Çalıştırma
+### Kulüp kuralları
 
-- **Yerel:** `npm run db:match:local` (sonucu JSON olarak yazar: aday, kurulan kulüp, bekleyen sayısı).
-- **Bulut, periyodik:** Dashboard → Database → Extensions'tan `pg_cron`'u açıp SQL Editor'da bir kez:
+| Kural | İstemci (deneyim) | Veritabanı (güvenlik) |
+|---|---|---|
+| En fazla 6 üye | `MAX_CLUB_MEMBERS` | `club_members_enforce_capacity` tetikleyicisi → `CLUB_FULL` |
+| 4 üyede aktifleşir | `MIN_ACTIVE_MEMBERS` | `sync_club_status` tetikleyicisi |
+| Kişi başı en fazla 3 aktif kulüp | `MAX_ACTIVE_CLUBS` | `private.max_active_clubs()` → `CLUB_LIMIT_REACHED` |
+| Ad 3–60, açıklama en fazla 280 karakter | `createClubSchema` | CHECK kısıtları |
+| Engellenen biriyle aynı kulüp olmaz | Öneriler zaten göstermez | `join_club` → `CLUB_HAS_BLOCKED_MEMBER` |
+
+- **Durum üye sayısından türetilir:** 1–3 üye `forming` ("3 kişi daha"), 4–6 üye `active`, son üye ayrılınca `archived` (listelerden kalkar, katılınamaz).
+- Kurucu ilk üyedir; ayrılırsa kulüp kalan üyelerle sürer.
+- `join_club` kulüp satırını kilitler; aynı anda katılan iki kişi 6 sınırını aşamaz.
+
+### Bakım ve demo
+
+- **Vektör boyutları:** `public.rebuild_taste_space()` boş boyutları popüler başlıklarla doldurur, boyut eklendiyse bütün vektörleri yeniden hesaplar. Ağır bir iştir; yalnızca `service_role` çağırabilir. Bulutta Dashboard → Database → Extensions'tan `pg_cron`'u açıp SQL Editor'da bir kez:
   ```sql
-  select cron.schedule('kafadar-matching', '*/15 * * * *', 'select public.run_matching()');
+  select cron.schedule('kafadar-taste-space', '0 4 * * *', 'select public.rebuild_taste_space()');
   ```
-  Aynı anda iki tur çalışmaz (advisory lock); çakışan çağrı `{"skipped": true}` döner.
-- **Demo:** `npm run db:seed:local` üç zevk profilinden (gişe & bilimkurgu, sanat sineması, yerli komedi & dram) 5'er demo kullanıcı yükler. Kendi hesabınla onboarding'i tamamlayıp eşleştirmeyi çalıştırınca puanlarına en yakın profilin kulübüne yerleşirsin. Demo hesapları silmek için: `delete from auth.users where email like 'demo.%@kafadar.test';`
+- **Demo:** `npm run db:seed:local` üç zevk profilinden (gişe & bilimkurgu, sanat sineması, yerli komedi & dram) 5'er demo kullanıcı ve doluluğu farklı 5 demo kulüp yükler. Kendi hesabınla onboarding'i tamamlayınca Keşfet'te bu kulüpler sana uyumuna göre sıralanır. Demo verisini silmek için:
+  ```sql
+  delete from public.clubs where created_by in (select id from auth.users where email like 'demo.%@kafadar.test');
+  delete from auth.users where email like 'demo.%@kafadar.test';
+  ```
 
-**Ölçek notu:** kesin skorlar yalnızca vektörce yakın kişiler arasında hesaplanır ve tur içinde önbelleğe alınır; doğrulama prototipi ölçeğinde (binlerce kullanıcı) tek bir SQL çağrısı yeterlidir. Çok daha büyük havuzda aynı adımlar bir Edge Function'a ya da toplu işe taşınabilir.
+**Ölçek notu:** öneriler istek anında hesaplanır; listelenebilecek her kulüp için en fazla 5 üyeyle kesin skor. Doğrulama prototipi ölçeğinde (yüzlerce kulüp) bu yeterlidir. Çok daha büyük ölçekte kulüplerin ortalama vektörüyle ön eleme ya da periyodik doldurulan bir öneri tablosu eklenir.
 
 ## Onboarding akışı
 

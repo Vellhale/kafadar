@@ -1,9 +1,11 @@
 -- =============================================================================
--- Yerel geliştirme verisi: eşleştirmeyi denemek için 15 demo kullanıcı
+-- Yerel geliştirme verisi: 15 demo kullanıcı ve 5 açık kulüp
 -- =============================================================================
 -- Üç zevk profili × 5 kişi: "gişe & bilimkurgu", "sanat sineması",
 -- "yerli komedi & dram". Her demo kullanıcı profilindeki filmlerin ~%75'ini,
 -- küçük sapmalarla puanlamıştır (deterministik, her çalıştırmada aynı).
+-- Demo kullanıcıların kurduğu kulüpler farklı doluluktadır (1–5 üye), böylece
+-- keşfet akışında uyum sıralaması, "toplanıyor"/"aktif" durumu ve boş yerler görünür.
 --
 -- `supabase db reset` sırasında otomatik yüklenir. Çalışan yerel veritabanına:
 --   npm run db:seed:local
@@ -105,4 +107,41 @@ join public.titles t on t.onboarding_rank = dt.onboarding_rank
 where (d.n + dt.onboarding_rank) % 4 <> 0
 on conflict (user_id, title_id) do nothing;
 
-drop table demo_users, demo_taste;
+-- Demo kulüpler (kurucu dahil üyeler). Durum, üye sayısından tetikleyiciyle hesaplanır.
+drop table if exists pg_temp.demo_clubs;
+create temporary table demo_clubs (
+  slug text primary key,
+  name text not null,
+  description text not null,
+  members text[] not null  -- ilk kişi kurucu
+);
+
+insert into demo_clubs values
+  ('nolan', 'Nolan Hayranları',
+   'Zaman, rüya ve büyük fikirler. Her ay bir Nolan ya da ona yakın bir film izleyip parçalara ayırıyoruz.',
+   array['demo.arda', 'demo.selin', 'demo.kaan', 'demo.ece']),
+  ('bilimkurgu', 'Bilimkurgu Gecesi',
+   'Uzay, yapay zekâ, distopya. Gişe filmlerini de kült klasikleri de seviyoruz.',
+   array['demo.mert']),
+  ('yavas', 'Yavaş Sinema',
+   'Ceylan, Ghibli, festival filmleri. Uzun planlara ve sessizliklere sabrı olanlar için.',
+   array['demo.defne', 'demo.bora', 'demo.zeynep', 'demo.can', 'demo.ilgaz']),
+  ('yesilcam', 'Yeşilçam Akşamları',
+   'Hababam''dan Vizontele''ye, güldüren ve ağlatan yerli filmler.',
+   array['demo.burak', 'demo.ceren', 'demo.emre']),
+  ('kahkaha', 'Kahkaha Kulübü',
+   'Haftanın stresini atmak için komedi. Recep İvedik de dahil, yargı yok.',
+   array['demo.nazli', 'demo.onur']);
+
+insert into public.clubs (id, name, description, created_by)
+select md5('demo-club:' || dc.slug)::uuid, dc.name, dc.description, md5(dc.members[1] || '@kafadar.test')::uuid
+from demo_clubs dc
+on conflict (id) do nothing;
+
+insert into public.club_members (club_id, user_id)
+select md5('demo-club:' || dc.slug)::uuid, md5(m.username || '@kafadar.test')::uuid
+from demo_clubs dc
+cross join lateral unnest(dc.members) as m(username)
+on conflict (club_id, user_id) do nothing;
+
+drop table demo_users, demo_taste, demo_clubs;

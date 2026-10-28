@@ -46,8 +46,8 @@ export function OnboardingCompleteScreen({ onRateMore }: OnboardingCompleteScree
       <View style={styles.header}>
         <AppText variant="heading">Sırada ne var?</AppText>
         <AppText tone="muted">
-          Puanlarını, ortak izlediğiniz filmler üzerinden diğer üyelerle karşılaştırıp seni zevkine en yakın 4–6 kişilik
-          bir kulübe yerleştireceğiz. Kulübün kurulunca ilk filmi ve oturum saatini birlikte göreceksiniz.
+          Keşfet akışında puanlarına en uygun kulüpleri ve sana benzeyen kafadarları göreceksin. İstediğin kulübe
+          katılabilir ya da kendi kulübünü kurabilirsin; kulüpler 4 kişiye ulaşınca aktifleşir.
         </AppText>
       </View>
 

@@ -9,6 +9,11 @@ const MESSAGES: Record<string, string> = {
   MIN_RATINGS_REQUIRED: 'Eşleşebilmen için en az 10 başlık puanlamalısın.',
   IMPORT_BATCH_TOO_LARGE: 'Dosya parçası çok büyük, lütfen tekrar dene.',
   INVALID_IMPORT_PAYLOAD: 'Dosya içeriği okunamadı.',
+  ONBOARDING_REQUIRED: 'Önce profilini tamamlamalısın.',
+  CLUB_FULL: 'Bu kulüp dolu (6/6).',
+  CLUB_LIMIT_REACHED: 'En fazla 3 kulübe üye olabilirsin; önce birinden ayrıl.',
+  CLUB_NOT_FOUND: 'Kulüp bulunamadı ya da kapanmış.',
+  CLUB_HAS_BLOCKED_MEMBER: 'Bu kulüpte engellediğin ya da seni engelleyen biri var.',
   // Supabase Auth hata kodları
   invalid_credentials: 'E-posta veya şifre hatalı.',
   user_already_exists: 'Bu e-postayla kayıtlı bir hesap zaten var.',

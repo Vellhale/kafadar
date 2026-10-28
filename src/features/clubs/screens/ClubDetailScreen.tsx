@@ -1,0 +1,209 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AppText, Avatar, Button, Chip, ErrorView, LoadingView } from '@/components/ui';
+import { useUserId } from '@/features/auth/AuthProvider';
+import { compatibilityLabel } from '@/features/taste/compatibility';
+import { toUserMessage } from '@/lib/errors';
+import { colors, radius, spacing } from '@/theme';
+
+import { ClubCover } from '../components/ClubCover';
+import { MAX_CLUB_MEMBERS, MIN_ACTIVE_MEMBERS } from '../constants';
+import { clubStatusLabel } from '../format';
+import { useClub, useJoinClub, useLeaveClub } from '../queries';
+
+type ClubDetailScreenProps = {
+  clubId: string;
+  onBack: () => void;
+  onOpenPerson: (userId: string) => void;
+};
+
+export function ClubDetailScreen({ clubId, onBack, onOpenPerson }: ClubDetailScreenProps) {
+  const userId = useUserId();
+  const insets = useSafeAreaInsets();
+  const club = useClub(clubId);
+  const join = useJoinClub();
+  const leave = useLeaveClub();
+
+  if (club.isPending) return <LoadingView />;
+  if (club.isError) {
+    return (
+      <ErrorView
+        message={toUserMessage(club.error)}
+        onRetry={() => void club.refetch()}
+        secondaryAction={{ label: 'Geri dön', onPress: onBack }}
+      />
+    );
+  }
+  if (!club.data) {
+    return <ErrorView message="Kulüp bulunamadı ya da kapanmış." secondaryAction={{ label: 'Geri dön', onPress: onBack }} />;
+  }
+
+  const data = club.data;
+  const full = data.memberCount >= MAX_CLUB_MEMBERS;
+  const actionError = join.error ?? leave.error;
+
+  const confirmLeave = () => {
+    const isLastMember = data.memberCount === 1;
+    Alert.alert(
+      'Kulüpten ayrılınsın mı?',
+      isLastMember ? 'Son üye sensin; ayrılırsan kulüp kapanır.' : 'Yer olduğu sürece istediğin zaman yeniden katılabilirsin.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Ayrıl',
+          style: 'destructive',
+          onPress: () => leave.mutate(clubId, { onSuccess: isLastMember ? onBack : undefined }),
+        },
+      ],
+    );
+  };
+
+  return (
+    <ScrollView style={styles.root} contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}>
+      <ClubCover name={data.name} height={180 + insets.top}>
+        <Pressable
+          onPress={onBack}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Geri"
+          style={[styles.back, { top: insets.top + spacing.sm }]}>
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+      </ClubCover>
+
+      <View style={styles.content}>
+        <View style={styles.titleBlock}>
+          <AppText variant="title">{data.name}</AppText>
+          <View style={styles.chips}>
+            <Chip label={compatibilityLabel(data.compatibility)} tone="solid" icon="sparkles" />
+            <Chip label={`${data.memberCount}/${MAX_CLUB_MEMBERS} üye`} icon="people-outline" />
+            <Chip
+              label={clubStatusLabel(data.memberCount)}
+              tone={data.memberCount >= MIN_ACTIVE_MEMBERS ? 'success' : 'neutral'}
+            />
+          </View>
+        </View>
+
+        {data.description ? <AppText tone="muted">{data.description}</AppText> : null}
+        {data.memberCount < MIN_ACTIVE_MEMBERS ? (
+          <AppText variant="caption" tone="subtle">
+            Kulüp {MIN_ACTIVE_MEMBERS} kişiye ulaşınca aktifleşir; oturumlar o zaman planlanır.
+          </AppText>
+        ) : null}
+
+        {data.isMember ? (
+          <Button title="Kulüpten ayrıl" variant="secondary" loading={leave.isPending} onPress={confirmLeave} />
+        ) : (
+          <Button
+            title={full ? 'Kulüp dolu' : 'Kulübe katıl'}
+            disabled={full}
+            loading={join.isPending}
+            onPress={() => join.mutate(clubId)}
+          />
+        )}
+        {actionError ? <AppText tone="danger">{toUserMessage(actionError)}</AppText> : null}
+
+        <View style={styles.section}>
+          <AppText variant="overline" tone="muted">
+            Üyeler
+          </AppText>
+          {data.members.map((member) => {
+            const name = member.displayName ?? member.username ?? 'Kafadar';
+            const isMe = member.userId === userId;
+            return (
+              <Pressable
+                key={member.userId}
+                disabled={isMe}
+                onPress={() => onOpenPerson(member.userId)}
+                accessibilityRole="button"
+                accessibilityLabel={name}
+                style={({ pressed }) => [styles.memberRow, pressed && styles.pressed]}>
+                <Avatar name={name} seed={member.userId} size={44} />
+                <View style={styles.memberText}>
+                  <AppText variant="bodyStrong" numberOfLines={1}>
+                    {name}
+                  </AppText>
+                  {member.username ? (
+                    <AppText variant="caption" tone="muted">
+                      @{member.username}
+                    </AppText>
+                  ) : null}
+                </View>
+                {member.userId === data.createdBy ? <Chip label="Kurucu" tone="accent" /> : null}
+                {isMe ? <Chip label="Sen" /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {data.isMember ? (
+          <View style={styles.upcoming}>
+            <Ionicons name="chatbubbles-outline" size={22} color={colors.accent} />
+            <AppText variant="bodyStrong">Sohbet ve oturumlar yakında</AppText>
+            <AppText variant="caption" tone="muted">
+              Kulüp sohbeti ve 45–60 dakikalık sesli oturumlar sonraki adımda burada olacak.
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  back: {
+    position: 'absolute',
+    left: spacing.lg,
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(14, 13, 18, 0.6)',
+  },
+  content: {
+    gap: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+  },
+  titleBlock: {
+    gap: spacing.md,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  section: {
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  memberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  memberText: {
+    flex: 1,
+  },
+  upcoming: {
+    gap: spacing.sm,
+    padding: spacing.xl,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+});

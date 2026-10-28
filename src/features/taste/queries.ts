@@ -3,6 +3,7 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import { useUserId } from '@/features/auth/AuthProvider';
 
 import {
+  fetchMyTopTitles,
   fetchRatingCandidates,
   fetchRatingCounts,
   importRatings,
@@ -17,6 +18,7 @@ export const tasteKeys = {
   user: (userId: string) => ['taste', userId] as const,
   counts: (userId: string) => ['taste', userId, 'counts'] as const,
   candidates: (userId: string) => ['taste', userId, 'candidates'] as const,
+  top: (userId: string) => ['taste', userId, 'top'] as const,
 };
 
 const RATE_MUTATION_KEY = ['taste', 'rate'] as const;
@@ -26,6 +28,14 @@ export function useRatingCounts() {
   return useQuery({
     queryKey: tasteKeys.counts(userId ?? ''),
     queryFn: userId ? () => fetchRatingCounts(userId) : skipToken,
+  });
+}
+
+export function useMyTopTitles() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: tasteKeys.top(userId ?? ''),
+    queryFn: userId ? () => fetchMyTopTitles(userId) : skipToken,
   });
 }
 
@@ -83,8 +93,9 @@ export function useRateTitle() {
       shiftRatedCount(userId, -context.delta);
     },
     onSettled: () => {
-      // Art arda puanlamalarda sayaç yalnızca son istek bitince sunucudan tazelenir.
+      // Art arda puanlamalarda sayaç ve profil vitrini yalnızca son istek bitince sunucudan tazelenir.
       if (userId && queryClient.isMutating({ mutationKey: RATE_MUTATION_KEY }) === 1) {
+        void queryClient.invalidateQueries({ queryKey: tasteKeys.top(userId) });
         return queryClient.invalidateQueries({ queryKey: tasteKeys.counts(userId) });
       }
     },

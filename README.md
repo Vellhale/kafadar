@@ -23,7 +23,7 @@ npm install
    npm run db:push
    ```
 
-   Alternatif: `supabase/migrations/` altındaki iki SQL dosyasını sırayla Dashboard → SQL Editor'da çalıştır.
+   Alternatif: `supabase/migrations/` altındaki SQL dosyalarını ad sırasıyla Dashboard → SQL Editor'da çalıştır.
 3. Geliştirme kolaylığı için Dashboard → Authentication → Sign In / Providers → Email altında **Confirm email** seçeneğini kapat. Açık kalırsa kayıttan sonra e-posta doğrulaması gerekir ve ücretsiz planda e-posta gönderimi saatlik sınırlıdır.
 
 ### 3. Ortam değişkenleri
@@ -51,11 +51,10 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm start` | Geliştirme sunucusu |
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
-| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları) |
-| `npm run db:test` | Şema ve eşleştirme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, metin yardımcıları) |
+| `npm run db:test` | Şema, uyum ve kulüp kuralı testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
-| `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı yükler (eşleştirmeyi denemek için) |
-| `npm run db:match:local` | Yerel veritabanında eşleştirmeyi bir kez çalıştırır |
+| `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
 | `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
 | `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
 
@@ -67,18 +66,12 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 - CSV dosyasını telefona e-posta veya bulut sürücüsüyle aktarabilirsin; emülatöre sürükleyip bırakmak da olur.
 - **Manuel:** 48 başlıklık havuzdan en az 10 tanesini puanla. Yıldızlara dokun ya da parmağını sürükle; yıldızın sol yarısı yarım puan verir.
 
-## Eşleştirmeyi denemek (yerel)
+## Kulüpleri denemek (yerel)
 
-Tek başına eşleşemeyeceğin için önce demo kullanıcıları yükle:
+Keşfet akışı boş kalmasın diye önce demo kullanıcıları ve kulüpleri yükle:
 
 ```bash
 npm run db:seed:local
 ```
 
-Telefonda onboarding'i tamamladıktan sonra eşleştirmeyi çalıştır:
-
-```bash
-npm run db:match:local
-```
-
-Ana ekranda en geç bir dakika içinde (ya da "Tekrar kontrol et"e dokununca) kulübün, uyum düzeyi ve üyeleri görünür. Algoritmanın ayrıntıları: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#eşleştirme-servisi)
+Telefonda onboarding'i tamamlayınca **Keşfet** sekmesinde puanlarına en çok benzeyen kafadarları ve uyumuna göre sıralanmış kulüpleri görürsün. Bir kulübe "Katıl"la girebilir, kulüp sayfasından üyelere bakabilir ya da sağ alttaki **+** ile kendi kulübünü kurabilirsin. Kulüpler 4 kişide aktifleşir, en fazla 6 kişi olur; aynı anda en fazla 3 kulüpte olabilirsin. Uyum hesabının ayrıntıları: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#uyum-ve-öneriler)

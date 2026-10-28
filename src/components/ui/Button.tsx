@@ -12,10 +12,13 @@ import { colors, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
+type Size = 'md' | 'sm';
 
 export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
   variant?: Variant;
+  /** 'sm': kartların içindeki hap biçimli küçük buton */
+  size?: Size;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 };
@@ -26,7 +29,15 @@ const labelColor: Record<Variant, string> = {
   ghost: colors.accent,
 };
 
-export function Button({ title, variant = 'primary', loading = false, disabled, style, ...rest }: ButtonProps) {
+export function Button({
+  title,
+  variant = 'primary',
+  size = 'md',
+  loading = false,
+  disabled,
+  style,
+  ...rest
+}: ButtonProps) {
   const isDisabled = Boolean(disabled) || loading;
 
   return (
@@ -37,6 +48,7 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
+        size === 'sm' && styles.small,
         variantStyle[variant],
         pressed && pressedStyle[variant],
         isDisabled && styles.disabled,
@@ -44,9 +56,9 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
       ]}
       {...rest}>
       {loading ? (
-        <ActivityIndicator color={labelColor[variant]} />
+        <ActivityIndicator color={labelColor[variant]} size={size === 'sm' ? 'small' : undefined} />
       ) : (
-        <AppText variant="bodyStrong" style={{ color: labelColor[variant] }}>
+        <AppText variant={size === 'sm' ? 'caption' : 'bodyStrong'} style={[styles.label, { color: labelColor[variant] }]}>
           {title}
         </AppText>
       )}
@@ -61,6 +73,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  small: {
+    minHeight: 34,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+  },
+  label: {
+    fontWeight: '700',
   },
   disabled: {
     opacity: 0.45,

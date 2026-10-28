@@ -82,6 +82,25 @@ export async function fetchRatingCandidates(userId: string): Promise<RatingCandi
   return candidates;
 }
 
+export type RatedTitle = {
+  title: Title;
+  rating: number;
+};
+
+/** Kullanıcının en yüksek puan verdiği başlıklar (profil vitrini). */
+export async function fetchMyTopTitles(userId: string): Promise<RatedTitle[]> {
+  const { data, error } = await supabase
+    .from('ratings')
+    .select('rating, titles(*)')
+    .eq('user_id', userId)
+    .not('rating', 'is', null)
+    .order('rating', { ascending: false })
+    .order('updated_at', { ascending: false })
+    .limit(12);
+  if (error) throw error;
+  return data.flatMap(({ rating, titles }) => (rating !== null ? [{ title: titles, rating }] : []));
+}
+
 /** Puan verir ya da (rating = null) puanı kaldırır; satır "izlendi" olarak kalır. */
 export async function upsertRating(userId: string, titleId: number, rating: number | null): Promise<void> {
   const { error } = await supabase

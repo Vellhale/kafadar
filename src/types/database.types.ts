@@ -155,8 +155,9 @@ export type Database = {
         Row: {
           archived_at: string | null;
           created_at: string;
+          created_by: string | null;
+          description: string | null;
           id: string;
-          matching_run_id: string | null;
           name: string;
           similarity_score: number | null;
           status: Database["public"]["Enums"]["club_status"];
@@ -165,8 +166,9 @@ export type Database = {
         Insert: {
           archived_at?: string | null;
           created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
           id?: string;
-          matching_run_id?: string | null;
           name: string;
           similarity_score?: number | null;
           status?: Database["public"]["Enums"]["club_status"];
@@ -174,52 +176,22 @@ export type Database = {
         Update: {
           archived_at?: string | null;
           created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
           id?: string;
-          matching_run_id?: string | null;
           name?: string;
           similarity_score?: number | null;
           status?: Database["public"]["Enums"]["club_status"];
         };
         Relationships: [
           {
-            foreignKeyName: "clubs_matching_run_id_fkey";
-            columns: ["matching_run_id"];
+            foreignKeyName: "clubs_created_by_fkey";
+            columns: ["created_by"];
             isOneToOne: false;
-            referencedRelation: "matching_runs";
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
-      };
-      matching_runs: {
-        Row: {
-          clubs_created: number;
-          eligible_count: number;
-          finished_at: string | null;
-          id: string;
-          matched_users: number;
-          params: NonNullable<Json>;
-          started_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          clubs_created?: number;
-          eligible_count?: number;
-          finished_at?: string | null;
-          id?: string;
-          matched_users?: number;
-          params?: NonNullable<Json>;
-          started_at?: string;
-        };
-        Update: {
-          clubs_created?: number;
-          eligible_count?: number;
-          finished_at?: string | null;
-          id?: string;
-          matched_users?: number;
-          params?: NonNullable<Json>;
-          started_at?: string;
-        };
-        Relationships: [];
       };
       profiles: {
         Row: {
@@ -516,11 +488,55 @@ export type Database = {
     };
     Functions: {
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
+      create_club: { Args: { p_description?: string; p_name: string }; Returns: string };
+      get_club: {
+        Args: { p_club_id: string };
+        Returns: Database["public"]["CompositeTypes"]["club_card"][];
+        SetofOptions: {
+          from: "*";
+          to: "club_card";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      get_club_recommendations: {
+        Args: { p_limit?: number };
+        Returns: Database["public"]["CompositeTypes"]["club_card"][];
+        SetofOptions: {
+          from: "*";
+          to: "club_card";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      get_my_clubs: {
+        Args: Record<PropertyKey, never>;
+        Returns: Database["public"]["CompositeTypes"]["club_card"][];
+        SetofOptions: {
+          from: "*";
+          to: "club_card";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      get_similar_people: {
+        Args: { p_limit?: number };
+        Returns: {
+          bio: string;
+          compatibility: number;
+          display_name: string;
+          user_id: string;
+          username: string;
+        }[];
+      };
       import_ratings: {
         Args: { p_items: Json; p_source: Database["public"]["Enums"]["rating_source"] };
         Returns: Json;
       };
-      run_matching: { Args: Record<PropertyKey, never>; Returns: Json };
+      join_club: { Args: { p_club_id: string }; Returns: undefined };
+      leave_club: { Args: { p_club_id: string }; Returns: undefined };
+      person_compatibility: { Args: { p_user_id: string }; Returns: number };
+      rebuild_taste_space: { Args: Record<PropertyKey, never>; Returns: number };
       submit_age_verification: {
         Args: {
           p_assertion: string;
@@ -540,7 +556,18 @@ export type Database = {
       title_kind: "movie" | "series";
     };
     CompositeTypes: {
-      [_ in never]: never;
+      club_card: {
+        club_id: string | null;
+        name: string | null;
+        description: string | null;
+        status: Database["public"]["Enums"]["club_status"] | null;
+        created_by: string | null;
+        created_at: string | null;
+        member_count: number | null;
+        is_member: boolean | null;
+        compatibility: number | null;
+        members: Json | null;
+      };
     };
   };
 };

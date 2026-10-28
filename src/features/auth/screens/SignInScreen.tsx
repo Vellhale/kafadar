@@ -16,7 +16,7 @@ type Mode = 'sign-in' | 'sign-up';
 const COPY: Record<Mode, { title: string; subtitle: string; submit: string; switchPrompt: string; switchAction: string }> = {
   'sign-up': {
     title: 'Hesap oluştur',
-    subtitle: 'Birkaç adımda zevk profilini çıkarıp kulübüne yerleşeceksin.',
+    subtitle: 'Birkaç adımda zevk profilini çıkar, sana uyan kulüpleri keşfet.',
     submit: 'Kayıt ol',
     switchPrompt: 'Zaten hesabın var mı?',
     switchAction: 'Giriş yap',

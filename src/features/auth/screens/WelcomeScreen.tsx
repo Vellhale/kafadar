@@ -12,8 +12,8 @@ const HIGHLIGHTS = [
   },
   {
     icon: 'people-outline',
-    title: 'Kafa dengi bir kulübe katıl',
-    body: 'Puan benzerliğine göre 4–6 kişilik gruplar kurulur.',
+    title: 'Kulübünü kendin seç',
+    body: 'Uyum oranına göre önerilen 4–6 kişilik kulüplere katıl ya da kendininkini kur.',
   },
   {
     icon: 'mic-outline',
