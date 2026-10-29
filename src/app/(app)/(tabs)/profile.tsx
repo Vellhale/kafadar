@@ -10,6 +10,7 @@ export default function MyProfileRoute() {
       onOpenClubs={() => router.navigate('/clubs')}
       onOpenPremium={() => router.push('/premium')}
       onManageMembership={() => router.push('/premium/manage')}
+      onDeleteAccount={() => router.push('/delete-account')}
     />
   );
 }

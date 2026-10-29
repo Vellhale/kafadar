@@ -32,9 +32,11 @@ const COPY: Record<Mode, { title: string; subtitle: string; submit: string; swit
 
 type SignInScreenProps = {
   initialMode?: Mode;
+  /** Yazılmış e-postayla şifre sıfırlamaya geçer */
+  onForgotPassword: (email: string) => void;
 };
 
-export function SignInScreen({ initialMode = 'sign-in' }: SignInScreenProps) {
+export function SignInScreen({ initialMode = 'sign-in', onForgotPassword }: SignInScreenProps) {
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
@@ -147,6 +149,15 @@ export function SignInScreen({ initialMode = 'sign-in' }: SignInScreenProps) {
         returnKeyType="done"
         onSubmitEditing={handleSubmit}
       />
+      {mode === 'sign-in' ? (
+        <Button
+          title="Şifremi unuttum"
+          variant="ghost"
+          size="sm"
+          onPress={() => onForgotPassword(email.trim())}
+          style={styles.forgot}
+        />
+      ) : null}
 
       {submit.error ? (
         <View style={styles.errorBox}>
@@ -172,6 +183,10 @@ const styles = StyleSheet.create({
   switchButton: {
     minHeight: 40,
     paddingHorizontal: spacing.sm,
+  },
+  forgot: {
+    alignSelf: 'flex-end',
+    marginTop: -spacing.sm,
   },
   errorBox: {
     padding: spacing.md,

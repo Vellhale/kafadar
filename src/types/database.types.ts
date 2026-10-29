@@ -532,6 +532,7 @@ export type Database = {
       claim_ad_reward: { Args: Record<PropertyKey, never>; Returns: number };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
       create_club: { Args: { p_description?: string; p_name: string }; Returns: string };
+      delete_my_account: { Args: { p_password: string }; Returns: undefined };
       get_club: {
         Args: { p_club_id: string };
         Returns: Database["public"]["CompositeTypes"]["club_card"][];

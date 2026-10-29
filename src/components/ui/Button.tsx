@@ -11,7 +11,8 @@ import { colors, radius, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+/** 'danger': hesabı silmek gibi geri alınamaz eylemler */
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'md' | 'sm';
 
 export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
@@ -27,6 +28,7 @@ const labelColor: Record<Variant, string> = {
   primary: colors.onAccent,
   secondary: colors.text,
   ghost: colors.accent,
+  danger: colors.onDanger,
 };
 
 export function Button({
@@ -91,10 +93,12 @@ const variantStyle = StyleSheet.create({
   primary: { backgroundColor: colors.accent },
   secondary: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
   ghost: { backgroundColor: 'transparent' },
+  danger: { backgroundColor: colors.danger },
 });
 
 const pressedStyle = StyleSheet.create({
   primary: { backgroundColor: colors.accentPressed },
   secondary: { backgroundColor: colors.surface },
   ghost: { backgroundColor: colors.accentSoft },
+  danger: { backgroundColor: colors.dangerPressed },
 });

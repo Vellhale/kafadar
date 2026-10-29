@@ -24,7 +24,7 @@ kafadar/
 │   │   ├── onboarding/           # Oturum var, onboarding bitmedi: index (yönlendirici) + 6 adım
 │   │   └── (app)/                # Onboarding tamam: (tabs)/ Keşfet · Kulüplerim · Profil + kulüp, sohbet, kişi, profil düzenleme, premium
 │   ├── features/                 # Özellik modülleri — iş mantığı burada yaşar
-│   │   ├── auth/                 # Oturum bağlamı, giriş / kayıt
+│   │   ├── auth/                 # Oturum bağlamı, giriş / kayıt, şifre sıfırlama, hesap silme
 │   │   ├── age-verification/     # Sağlayıcı arayüzü + e-Devlet mock'u
 │   │   ├── profile/              # Profil sorguları, form şeması, profil sekmesi
 │   │   ├── taste/                # Zevk profili: CSV içe aktarma, manuel puanlama, uyum yüzdesi
@@ -44,7 +44,7 @@ kafadar/
 │   ├── config.toml
 │   ├── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
 │   └── seed.sql                  # Yalnızca yerel: 15 demo kullanıcı ve 5 demo kulüp
-├── tests/db/                     # Şema, uyum, kulüp kuralı ve reklam ödülü testleri (PGlite + node:test) — `npm run db:test`
+├── tests/db/                     # Şema, uyum, kulüp kuralı, oturumun filmi, reklam ödülü ve hesap silme testleri (PGlite + node:test) — `npm run db:test`
 └── docs/ARCHITECTURE.md
 ```
 
@@ -99,10 +99,10 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 
 - Tüm tablolarda RLS açık; `anon` rolü hiçbir tabloya erişemez.
 - **Kolon yetkileri:** istemci `profiles` içinde yalnızca `username`, `display_name`, `bio`, `avatar_url` alanlarını güncelleyebilir. `age_verified_at` ve `onboarding_completed_at` yalnızca RPC'lerle değişir.
-- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock). Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
+- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock); hesap için `delete_my_account`. Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
 - **Görünürlük:** Keşfet akışı için onboarding'i bitmiş profiller, arşivlenmemiş kulüpler ve aktif üyelikler oturum açmış herkese görünür. Puanlar ve zevk vektörleri yalnızca sahibine açıktır; kullanıcı başkalarının puanını değil, yalnızca kendisiyle olan uyumu RPC'lerden alır. Kulüp sohbetini yalnızca aktif üyeler okur ve yazar. Oturumun filmini kimin izlediği (puanı değil) kulüp üyelerine görünür.
 - RLS yardımcı fonksiyonları API'ye kapalı `private` şemasındadır.
-- Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır.
+- Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır. Kullanıcı hesabını uygulamadan şifresiyle siler (bkz. [Hesap işlemleri](#hesap-işlemleri)).
 
 Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
 
@@ -217,6 +217,13 @@ complete ──complete_onboarding()──▶ (app)
 - Sıradaki adım her zaman sunucudaki durumdan hesaplanır (`resolveOnboardingStep`). Uygulama kapanıp açılsa da, başka cihazdan girilse de kullanıcı kaldığı yerden devam eder.
 - Kök yönlendirici (`src/app/_layout.tsx`) üç korumalı grup kullanır; `onboarding_completed_at` dolunca kullanıcı kendiliğinden ana ekrana geçer.
 - CSV dosyası cihazda ayrıştırılır; sunucuya yalnızca başlık, yıl, puan ve izleme tarihi 500'lük parçalar halinde gider. Sunucu başlıkları katalogla eşleştirir (Türkçe karakter ve aksan duyarsız, yıl ±1), bulamadıklarını kataloğa ekler; puansız kayıt mevcut bir puanı ezmez.
+
+## Hesap işlemleri
+
+- **Şifre sıfırlama (kodla):** giriş ekranındaki "Şifremi unuttum" `resetPasswordForEmail` ile e-postaya 6 haneli kod gönderir (şablon `supabase/templates/recovery.html`, `otp_length` ↔ `RECOVERY_CODE_LENGTH`). Kod `verifyOtp({ type: 'recovery' })` ile doğrulanır, yeni şifre `updateUser` ile kaydedilir. Bağlantı yerine kod kullanılır: derin bağlantı gerekmez, yerel Supabase'in `127.0.0.1` adresli bağlantıları telefonda açılmaz sorunu da olmaz. Kayıtlı olmayan adres için de hata verilmez; hangi adreslerin kayıtlı olduğu anlaşılmaz.
+- **Kurtarma oturumu:** kod doğrulanınca Supabase oturum açar ve `PASSWORD_RECOVERY` olayını yayar. `AuthProvider.passwordRecovery` bu durumda kullanıcıyı yeni şifre kaydedilene (`USER_UPDATED`) kadar giriş ekranlarında tutar (`src/app/_layout.tsx`). Yeni şifre reddedilirse kod yeniden istenmez, yalnızca şifre tekrar denenir; "Vazgeç" kurtarma oturumunu kapatır.
+- **Hesap silme:** Profil sekmesinin altındaki "Hesabı sil". Şifre yeniden istenir ve sunucuda doğrulanır: `delete_my_account(p_password)` şifreyi `auth.users`'taki bcrypt özetiyle karşılaştırır, sonra kullanıcıyı siler (`20261029171500_delete_account.sql`). Böylece çalınmış bir oturumla hesap silinemez. Geri kalanını yabancı anahtarlar yapar: profil, puanlar, üyelikler, mesajlar, kendi raporları ve reklam ödülü silinir; hakkındaki raporlar anonim kalır; kurduğu kulüpler ve planladığı oturumlar sürer, tek üyesi olduğu kulüp kapanır. İstemci bu cihazdaki simüle premium kayıtlarını ve yerel oturumu da temizler.
+- **Bulut:** e-posta şablonu Dashboard → Authentication → Email Templates → Reset Password'a yazılır. Supabase'in yerleşik e-posta gönderimi saatte birkaç e-postayla sınırlıdır; gerçek kullanıcılar için kendi SMTP sağlayıcısı (Auth → SMTP Settings) bağlanır.
 
 ## Faz 1 / Faz 2 sınırı
 

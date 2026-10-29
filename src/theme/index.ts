@@ -15,6 +15,8 @@ export const colors = {
   onAccent: '#1A1305',
   accentSoft: 'rgba(245, 181, 68, 0.12)',
   danger: '#F26D6D',
+  dangerPressed: '#D95757',
+  onDanger: '#2A0B0B',
   success: '#4ED29A',
   star: '#F5B544',
 } as const;

@@ -18,6 +18,7 @@ type MyProfileScreenProps = {
   onOpenClubs: () => void;
   onOpenPremium: () => void;
   onManageMembership: () => void;
+  onDeleteAccount: () => void;
 };
 
 export function MyProfileScreen({
@@ -26,6 +27,7 @@ export function MyProfileScreen({
   onOpenClubs,
   onOpenPremium,
   onManageMembership,
+  onDeleteAccount,
 }: MyProfileScreenProps) {
   const profile = useMyProfile();
   const counts = useRatingCounts();
@@ -102,7 +104,14 @@ export function MyProfileScreen({
         )}
       </View>
 
-      <Button title="Çıkış yap" variant="ghost" onPress={() => void signOut()} />
+      <View style={styles.account}>
+        <Button title="Çıkış yap" variant="ghost" onPress={() => void signOut()} />
+        <Pressable onPress={onDeleteAccount} accessibilityRole="button" hitSlop={8} style={styles.deleteAccount}>
+          <AppText variant="caption" tone="danger">
+            Hesabı sil
+          </AppText>
+        </Pressable>
+      </View>
     </Screen>
   );
 }
@@ -173,5 +182,12 @@ const styles = StyleSheet.create({
   posterItem: {
     width: 84,
     gap: 2,
+  },
+  account: {
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  deleteAccount: {
+    paddingVertical: spacing.sm,
   },
 });

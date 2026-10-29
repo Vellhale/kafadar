@@ -22,6 +22,7 @@ export default function AppLayout() {
       <Stack.Screen name="person/[id]" options={{ title: '' }} />
       <Stack.Screen name="edit-profile" options={{ title: 'Profili düzenle' }} />
       <Stack.Screen name="my-ratings" options={{ title: 'Puanların' }} />
+      <Stack.Screen name="delete-account" options={{ title: 'Hesabı sil' }} />
       <Stack.Screen name="premium/index" options={{ title: 'Premium' }} />
       <Stack.Screen name="premium/checkout" options={{ title: 'Ödeme' }} />
       <Stack.Screen name="premium/manage" options={{ title: 'Üyeliğin' }} />

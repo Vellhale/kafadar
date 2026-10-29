@@ -29,19 +29,20 @@ export default function RootLayout() {
 
 /**
  * Yönlendirme kuralları (Stack.Protected):
- *   oturum yok                           → (auth)      /welcome, /sign-in
- *   oturum var, onboarding tamamlanmadı  → onboarding  /onboarding/*
- *   oturum var, onboarding tamamlandı    → (app)       /
+ *   oturum yok (ya da şifre sıfırlanıyor) → (auth)      /welcome, /sign-in, /forgot-password
+ *   oturum var, onboarding tamamlanmadı   → onboarding  /onboarding/*
+ *   oturum var, onboarding tamamlandı     → (app)       /
  * Erişilemeyen bir rotaya gidilirse kullanıcı `home` adresine yönlendirilir.
  */
 function RootNavigator() {
-  const { session, isLoading } = useAuth();
+  const { session, isLoading, passwordRecovery } = useAuth();
   const profile = useMyProfile();
   const [bootstrapped, setBootstrapped] = useState(false);
 
   const hasSession = session !== null;
-  // Giriş yapıldıktan sonra profil yüklenene kadar kullanıcı (auth) ekranında kalır.
-  const isSignedIn = hasSession && profile.data !== undefined;
+  // Giriş yapıldıktan sonra profil yüklenene kadar kullanıcı (auth) ekranında kalır; şifre sıfırlanırken
+  // açılan kurtarma oturumunda da yeni şifre kaydedilene kadar orada kalır.
+  const isSignedIn = hasSession && profile.data !== undefined && !passwordRecovery;
   const isOnboarded = Boolean(profile.data?.onboarding_completed_at);
 
   // Navigator yalnızca ilk durum bilindiğinde kurulur ve bir daha sökülmez
