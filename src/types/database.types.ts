@@ -421,6 +421,46 @@ export type Database = {
           },
         ];
       };
+      session_attendance: {
+        Row: {
+          first_joined_at: string;
+          join_count: number;
+          last_joined_at: string;
+          session_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          first_joined_at?: string;
+          join_count?: number;
+          last_joined_at?: string;
+          session_id: string;
+          user_id: string;
+        };
+        Update: {
+          first_joined_at?: string;
+          join_count?: number;
+          last_joined_at?: string;
+          session_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_attendance_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "club_sessions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "session_attendance_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       taste_anchors: {
         Row: {
           added_at: string;

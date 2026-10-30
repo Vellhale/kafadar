@@ -49,9 +49,10 @@ kafadar/
 │   ├── config.toml
 │   ├── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
 │   └── seed.sql                  # Demo: 15 kullanıcı ve 5 kulüp (yerelde db:seed:local, bulutta --include-seed)
-├── tests/db/                     # Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, reklam ödülü ve hesap silme testleri (PGlite + node:test) — `npm run db:test`
+├── tests/db/                     # Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, reklam ödülü ve hesap silme testleri (PGlite + node:test) — `npm run db:test`
 ├── scripts/configure-voice.mjs   # LiveKit anahtarlarını yerel ya da bulut Vault'una yazar
 ├── scripts/publish-update.mjs    # Test sürümüne denetlenmiş uzaktan güncelleme gönderir
+├── scripts/metrics.mjs           # Doğrulama hunisi ve haftalık hareket raporu (`npm run metrics`)
 ├── app.config.js                 # Test sürümü varyantı (APP_VARIANT=preview): ayrı ad ve paket adı
 ├── eas.json                      # EAS profilleri: development, preview (bulut), production
 └── docs/ARCHITECTURE.md
@@ -84,7 +85,7 @@ features/<özellik>/
 ```
 auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_anchors   (vektör boyutları)
                            ├─1:1─ taste_vectors            (pgvector, 256 boyut)
-                           ├─< club_members >── clubs ─┬─< club_sessions   (45–60 dk, LiveKit odası)
+                           ├─< club_members >── clubs ─┬─< club_sessions   (45–60 dk, LiveKit odası; girişler: session_attendance)
                            │                           └─< chat_messages   (Realtime)
                            ├─< user_blocks
                            ├─< reports
@@ -103,6 +104,7 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 | `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`, isteğe bağlı film (`title_id`, bkz. [Oturum planlama](#oturum-planlama)). `announced_at` / `reminded_at`: hangi bildirimin gittiği. |
 | `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), kimliği istemci üretebilir (iyimser gönderim), Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). Silinen mesajın metni sunucuda boşaltılır; engellediğin kişinin mesajları sana gelmez (bkz. [Kulüp sohbeti](#kulüp-sohbeti)). |
 | `user_blocks`, `reports` | Moderasyon kayıtları | Engel tek yönlü gizler: engelleyen, engellenenin mesajlarını görmez. Engelli çiftler aynı kulübe katılamaz; öneri ve benzer kişi listeleri engellenenleri göstermez. Raporlar Faz 1'de yalnızca kayda geçer. |
+| `session_attendance` | Sesli odaya girişler | Ölçüm için: `join_session` erişim kodu verdiğinde yazar, aynı oturuma yeniden girişler tek satırda sayılır (`join_count`). İstemci erişemez (bkz. [Doğrulama ölçümü](#doğrulama-ölçümü)). |
 | `push_tokens` | Cihazların push kodları | Birincil anahtar koddur: aynı cihazda başka hesaba geçilince kod taşınır. İstemci tabloya erişmez; `register_push_token` / `unregister_push_token` ile yazar (bkz. [Oturum bildirimleri](#oturum-bildirimleri)). |
 | `ad_rewards` | Reklam ödülü | Kişi başı tek satır (birincil anahtar `user_id`): ödüllü reklamla kazanılan +1 kulüp hakkı. Faz 1'de kaynak `ad_mock`. İstemci yalnızca kendi satırını okur; yazma `claim_ad_reward` ile (bkz. [Premium ve reklam ödülü](#premium-ve-reklam-ödülü)). |
 
@@ -115,7 +117,7 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 - RLS yardımcı fonksiyonları API'ye kapalı `private` şemasındadır.
 - Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır. Kullanıcı hesabını uygulamadan şifresiyle siler (bkz. [Hesap işlemleri](#hesap-işlemleri)).
 
-Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, bildirimler, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
+Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, bildirimler, ölçüm, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
 
 ## Uyum ve öneriler
 
@@ -254,6 +256,15 @@ complete ──complete_onboarding()──▶ (app)
 - **Kurtarma oturumu:** kod doğrulanınca Supabase oturum açar ve `PASSWORD_RECOVERY` olayını yayar. `AuthProvider.passwordRecovery` bu durumda kullanıcıyı yeni şifre kaydedilene (`USER_UPDATED`) kadar giriş ekranlarında tutar (`src/app/_layout.tsx`). Yeni şifre reddedilirse kod yeniden istenmez, yalnızca şifre tekrar denenir; "Vazgeç" kurtarma oturumunu kapatır.
 - **Hesap silme:** Profil sekmesinin altındaki "Hesabı sil". Şifre yeniden istenir ve sunucuda doğrulanır: `delete_my_account(p_password)` şifreyi `auth.users`'taki bcrypt özetiyle karşılaştırır, sonra kullanıcıyı siler (`20261029171500_delete_account.sql`). Böylece çalınmış bir oturumla hesap silinemez. Geri kalanını yabancı anahtarlar yapar: profil, puanlar, üyelikler, mesajlar, kendi raporları ve reklam ödülü silinir; hakkındaki raporlar anonim kalır; kurduğu kulüpler ve planladığı oturumlar sürer, tek üyesi olduğu kulüp kapanır. İstemci bu cihazdaki simüle premium kayıtlarını ve yerel oturumu da temizler.
 - **Bulut:** Supabase'in yerleşik e-postası yalnızca proje ekibinin adreslerine ve saatte birkaç e-posta gönderir. Ekip dışındaki bir adres için Auth `email_address_not_authorized` döner ve uygulama bunu açıklayan bir mesaj gösterir. Yeni ücretsiz projelerde e-posta şablonu, kendi SMTP sağlayıcısı (Auth → SMTP Settings) bağlanmadan düzenlenemiyor. SMTP bağlanınca `recovery.html`, Authentication → Email Templates → Reset Password'a yazılır.
+
+## Doğrulama ölçümü
+
+- **Soru:** insanlar kulübe katılıp oturumlara geliyor mu? `npm run metrics` (`scripts/metrics.mjs`) bağlı projede iki sunucu fonksiyonunu çağırır (`20261031100000_validation_metrics.sql`):
+  - `private.validation_funnel()`: kayıttan "iki ayrı oturuma girdi"ye sekiz adımlı huni. 5. adım bugünkü durumu sayar (kulübü şu an aktif olan üyeler), 6. adım üyelik sırasında planlanan oturumları.
+  - `private.weekly_activity(hafta)`: Türkiye saatiyle Pazartesi başlayan haftalar için kayıt, kulübe katılım, planlanan ve yapılan oturum, odaya giren kişi, mesaj ve aktif kullanıcı sayısı.
+- **Kim sayılır:** demo hesaplar (`demo.*@kafadar.test`, `supabase/seed.sql`) dışında herkes. Geliştiricinin test hesapları da sayılır.
+- **Odaya giriş:** `join_session` erişim kodunu verirken girişi `session_attendance`'a yazar. Kod LiveKit'e bağlanmadan hemen önce alındığı için bu "girdi" sayılır; odada kalınan süre ölçülmez. Gerekirse LiveKit'in webhook'larıyla (katılımcı girdi / çıktı) eklenir.
+- **Erişim:** fonksiyonlar `private` şemasında, tablo RLS'li ve istemci rollerine kapalı; yalnızca sunucu (CLI) okur. Uygulamada ölçüm ekranı yoktur, bu yüzden uygulama güncellemesi gerekmez.
 
 ## Ortamlar ve dağıtım
 

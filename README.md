@@ -57,12 +57,13 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
 | `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, başlık eşleştirme, premium fiyat ve abonelik hesapları, tarih ve metin yardımcıları) |
-| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
 | `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
 | `npm run voice:configure:cloud` | Aynı değerleri bağlı bulut projesinin Vault'una yazar (önce `npx supabase link`) |
 | `npm run update:preview -- "mesaj"` | Test sürümüne uzaktan güncelleme gönderir; `--dry-run` paketi yalnızca üretip denetler |
+| `npm run metrics` | Bulut projesinde doğrulama hunisini ve haftalık hareketi gösterir; `-- --local` yerel veritabanında. Demo hesaplar sayılmaz |
 | `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
 | `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
 | `npm run db:types:local` | Aynısını çalışan yerel Supabase'ten yapar (bulut projesi bağlı değilken) |
@@ -184,6 +185,19 @@ Android bildirimleri Firebase Cloud Messaging (FCM) üzerinden gider. Bir kez ku
 5. Yeni geliştirme ve test sürümlerini derle.
 
 Sunucu tarafı migration'la kurulur: `send_session_notifications()` her dakika `pg_cron`'la çalışır ve bildirimleri `pg_net` ile Expo'nun push servisine gönderir. Yerel Supabase'te de aynı iş çalışır; telefonun push kodu yerel veritabanına kayıtlıysa bildirim gerçekten gelir.
+
+## Kullanımı ölçmek
+
+```bash
+npm run metrics
+```
+
+Prototipin sorusuna, yani insanların kulübe katılıp oturumlara gelip gelmediğine, cevap veren iki tablo basar. Demo hesaplar sayılmaz, kendi test hesapların sayılır.
+
+- **Doğrulama hunisi:** kayıt oldu → yaşını doğruladı → başlangıç adımlarını bitirdi → bir kulübe katıldı → aktif (4+ üyeli) bir kulüpte → kulübünde oturum planlandı → sesli odaya girdi → iki ayrı oturuma girdi. Her adımın yanında kayıt olanların yüzde kaçının o adıma ulaştığı yazar.
+- **Haftalık hareket:** son 8 hafta için kayıt, başlangıç adımlarını bitiren, kulübe katılım, planlanan ve yapılan oturum (en az iki kişinin odaya girdiği), odaya giren kişi, mesaj ve aktif kullanıcı sayısı.
+
+Sesli odaya giriş, uygulama odaya bağlanmak için erişim kodunu aldığında kaydedilir; odada kalınan süre henüz ölçülmüyor. `npm run metrics -- --local` aynı tabloları yerel veritabanından gösterir.
 
 ## Claude Code ile tarayıcı kontrolü
 
