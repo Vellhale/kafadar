@@ -14,8 +14,8 @@ npm install
 
 ### 2. Supabase projesi
 
-1. [supabase.com](https://supabase.com) üzerinde yeni bir proje aç.
-2. Şemayı ve onboarding başlık havuzunu yükle (veritabanı şifresi sorulur):
+1. [supabase.com](https://supabase.com) üzerinde yeni bir proje aç. Türkiye'ye en yakın bölge Frankfurt'tur (eu-central-1).
+2. Şemayı ve onboarding başlık havuzunu yükle:
 
    ```bash
    npx supabase login
@@ -23,9 +23,11 @@ npm install
    npm run db:push
    ```
 
+   Test edenler Keşfet'i boş görmesin diye demo kullanıcıları ve kulüpleri de yüklemek istersen son komut yerine `npx supabase db push --linked --include-seed` çalıştır. Gerçek kullanıcılardan önce demo verisini sil: [Bakım ve demo](docs/ARCHITECTURE.md#bakım-ve-demo).
+
    Alternatif: `supabase/migrations/` altındaki SQL dosyalarını ad sırasıyla Dashboard → SQL Editor'da çalıştır.
-3. Geliştirme kolaylığı için Dashboard → Authentication → Sign In / Providers → Email altında **Confirm email** seçeneğini kapat. Açık kalırsa kayıttan sonra e-posta doğrulaması gerekir ve ücretsiz planda e-posta gönderimi saatlik sınırlıdır.
-4. Şifre sıfırlama e-postası bağlantı değil, uygulamaya girilen 6 haneli kod içerir. Dashboard → Authentication → Email Templates → **Reset Password** şablonuna `supabase/templates/recovery.html` içeriğini yapıştır. Gerçek kullanıcılarla denemeden önce Auth → SMTP Settings'ten kendi e-posta sağlayıcını bağla; yerleşik gönderim saatte birkaç e-postayla sınırlıdır.
+3. Dashboard → Authentication → Sign In / Providers → Email altında **Confirm email** seçeneğini kapat. Supabase'in yerleşik e-postası yalnızca proje ekibinin adreslerine ve saatte birkaç e-posta gönderir; açık kalırsa ekip dışındaki test edenler kayıt olamaz.
+4. Şifre sıfırlama e-postası bağlantı değil, uygulamaya girilen 6 haneli kod içerir. Önce Auth → SMTP Settings'ten kendi e-posta sağlayıcını bağla, sonra Authentication → Email Templates → **Reset Password** şablonuna `supabase/templates/recovery.html` içeriğini yapıştır. Yeni ücretsiz projelerde şablon, kendi SMTP'n bağlanmadan düzenlenemiyor. O zamana kadar e-posta yalnızca ekip adreslerine gider; ekip dışındaki bir adres için uygulama bunu açıklayan bir mesaj gösterir.
 
 ### 3. Ortam değişkenleri
 
@@ -45,7 +47,7 @@ npm start
 
 Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminalde `a` tuşuna bas.
 
-> LiveKit (sesli oturum) eklendiğinde Expo Go yetmeyecek; development build gerekecek: `npx expo run:android` veya `npx eas-cli@latest build --profile development`.
+> Sesli oturumlar Expo Go'da çalışmaz; onlar için geliştirme sürümü (development build) gerekir: [Sesli oturumları ayarlamak](#sesli-oturumları-ayarlamak). Test edenlere dağıtılan sürüm: [Test sürümünü dağıtmak](#test-sürümünü-dağıtmak).
 
 ## Komutlar
 
@@ -59,6 +61,7 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
 | `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
+| `npm run voice:configure:cloud` | Aynı değerleri bağlı bulut projesinin Vault'una yazar (önce `npx supabase link`) |
 | `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
 | `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
 | `npm run db:types:local` | Aynısını çalışan yerel Supabase'ten yapar (bulut projesi bağlı değilken) |
@@ -112,12 +115,10 @@ Oturum kartında filmi kulüpten kimlerin izlediği görünür. Daha önce puanl
    npm run voice:configure:local
    ```
 
-Bulut Supabase projesinde aynı değerleri Dashboard → SQL Editor'da bir kez yaz:
+Bulut Supabase projesine (`npx supabase link` yapılmışken) aynı dosyadan yaz:
 
-```sql
-select vault.create_secret('wss://<proje>.livekit.cloud', 'livekit_url');
-select vault.create_secret('<API key>', 'livekit_api_key');
-select vault.create_secret('<API secret>', 'livekit_api_secret');
+```bash
+npm run voice:configure:cloud
 ```
 
 Sesli oda Expo Go'da çalışmaz; uygulamanın geliştirme sürümü (development build) gerekir:
@@ -143,6 +144,20 @@ docker exec supabase_db_kafadar psql -U postgres -c "delete from public.ad_rewar
 ```
 
 Paketler, fiyatlar ve Faz 2'de değişecek yerler: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#premium-ve-reklam-ödülü)
+
+## Test sürümünü dağıtmak
+
+Test edenler, bulut Supabase projesine bağlı ayrı bir uygulama kurar: **Kafadar Test**.
+
+```bash
+npx eas-cli@latest build --profile preview --platform android
+```
+
+- `eas.json`'daki `preview` profili `APP_VARIANT=preview` ile derler. `app.config.js` bu durumda uygulamanın adını, paket adını (`com.kafadar.app.preview`) ve bağlantı şemasını değiştirir; test sürümü geliştirme sürümünün yanına ayrı bir uygulama olarak kurulur. İlk derlemede EAS bu paket adı için yeni bir imza anahtarı oluşturup saklar.
+- Bulut projesinin adresi ve publishable anahtarı profilin `env` alanındadır; yerel `.env` EAS'a yüklenmez. Proje değişirse bu iki değeri `eas.json`'da güncelle.
+- JavaScript APK'nın içindedir, Metro gerekmez. Kod değişikliklerini test edenlere ulaştırmak için yeniden derle.
+- APK küçük kalsın diye yalnızca telefon işlemcileri (ARM) için derlenir.
+- Derleme bitince build sayfasındaki kurulum bağlantısını ya da QR kodunu test edenlerle paylaş; Expo hesabı gerekmez. Android, APK'yı indiren tarayıcıya bilinmeyen uygulamaları yükleme izni vermeni ister.
 
 ## Claude Code ile tarayıcı kontrolü
 

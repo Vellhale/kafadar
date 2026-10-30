@@ -38,6 +38,9 @@ const MESSAGES: Record<string, string> = {
   email_not_confirmed: 'Giriş yapmadan önce e-posta adresini doğrulamalısın.',
   weak_password: 'Şifre çok zayıf; en az 8 karakter kullan.',
   otp_expired: 'Kod hatalı ya da süresi dolmuş; yeni kod isteyebilirsin.',
+  // Bulut projesi Supabase'in yerleşik e-postasını kullanırken (kendi SMTP'si yokken) e-postalar yalnızca ekibe gider
+  email_address_not_authorized:
+    'Test sürümünde şifre sıfırlama e-postası henüz gönderilemiyor. Şifreni unuttuysan uygulamayı sana veren kişiye yaz.',
   same_password: 'Yeni şifren eskisiyle aynı olamaz.',
   validation_failed: 'Girdiğin bilgileri kontrol et.',
   over_email_send_rate_limit: 'Çok fazla deneme yapıldı, biraz sonra tekrar dene.',

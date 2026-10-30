@@ -13,6 +13,7 @@
     "@supabase/supabase-js": "^2.118.0",
     "@tanstack/react-query": "^5.105.0",
     "expo": "~58.0.19",
+    "expo-build-properties": "~58.0.11",
     "expo-constants": "~58.0.13",
     "expo-crypto": "~58.0.7",
     "expo-dev-client": "~58.0.17",
@@ -68,7 +69,8 @@
     "db:migrate:local": "supabase migration up",
     "db:seed:local": "docker cp supabase/seed.sql supabase_db_kafadar:/tmp/seed.sql && docker exec supabase_db_kafadar psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql",
     "voice:configure:local": "node scripts/configure-voice.mjs",
-    "db:push": "supabase db push",
+    "voice:configure:cloud": "node scripts/configure-voice.mjs --linked",
+    "db:push": "supabase db push --linked",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.types.ts && npx --yes oxfmt src/types/database.types.ts",
     "db:types:local": "supabase gen types typescript --local --schema public > src/types/database.types.ts && npx --yes oxfmt src/types/database.types.ts"
   },

@@ -48,3 +48,6 @@ example
 
 # LiveKit anahtarları (Vault'a yazılır, git'e girmez)
 .env.livekit
+
+# Bulut veritabanı şifresinin yerel notu: git'e ve EAS derleme yüklemesine girmez
+/kafadardb.txt

@@ -13,6 +13,12 @@
     },
     "preview": {
       "distribution": "internal",
+      "env": {
+        "APP_VARIANT": "preview",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://wnxfptqqoxseuvzupaux.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_EcXhFJ9Qol_f8cLa1FPbrg_fOCg_1qi",
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "armeabi-v7a,arm64-v8a"
+      },
       "android": {
         "buildType": "apk"
       }

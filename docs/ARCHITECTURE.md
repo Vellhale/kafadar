@@ -12,6 +12,7 @@ Bu belge Faz 1 (geliştirme / doğrulama prototipi) için kurulan yapıyı ve pr
 | Doğrulama | Zod 4 | Formlar ve RPC yanıtları |
 | Backend | Supabase: Auth, Postgres 17, RLS, Realtime, pgvector | İş kuralları veritabanında da uygulanır |
 | Sesli oturum | LiveKit (açık kaynak) | Önce LiveKit Cloud'un ücretsiz planı, büyüyünce kendi sunucumuz; erişim kodu veritabanında imzalanır, istemci SDK'sı development build ister |
+| Derleme | EAS Build | `development`: Metro'ya bağlanan geliştirme sürümü; `preview`: bulut projesine bağlı "Kafadar Test" APK'sı (bkz. [Ortamlar ve dağıtım](#ortamlar-ve-dağıtım)) |
 
 ## Klasör yapısı
 
@@ -43,8 +44,11 @@ kafadar/
 ├── supabase/
 │   ├── config.toml
 │   ├── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
-│   └── seed.sql                  # Yalnızca yerel: 15 demo kullanıcı ve 5 demo kulüp
+│   └── seed.sql                  # Demo: 15 kullanıcı ve 5 kulüp (yerelde db:seed:local, bulutta --include-seed)
 ├── tests/db/                     # Şema, uyum, kulüp kuralı, oturumun filmi, reklam ödülü ve hesap silme testleri (PGlite + node:test) — `npm run db:test`
+├── scripts/configure-voice.mjs   # LiveKit anahtarlarını yerel ya da bulut Vault'una yazar
+├── app.config.js                 # Test sürümü varyantı (APP_VARIANT=preview): ayrı ad ve paket adı
+├── eas.json                      # EAS profilleri: development, preview (bulut), production
 └── docs/ARCHITECTURE.md
 ```
 
@@ -145,7 +149,7 @@ Onboarding havuzundaki 48 başlık bu yüzden hem popüler hem "kutuplaştırıc
   ```sql
   select cron.schedule('kafadar-taste-space', '0 4 * * *', 'select public.rebuild_taste_space()');
   ```
-- **Demo:** `npm run db:seed:local` üç zevk profilinden (gişe & bilimkurgu, sanat sineması, yerli komedi & dram) 5'er demo kullanıcı ve doluluğu farklı 5 demo kulüp yükler. Kendi hesabınla onboarding'i tamamlayınca Keşfet'te bu kulüpler sana uyumuna göre sıralanır. Demo verisini silmek için:
+- **Demo:** `npm run db:seed:local` üç zevk profilinden (gişe & bilimkurgu, sanat sineması, yerli komedi & dram) 5'er demo kullanıcı ve doluluğu farklı 5 demo kulüp yükler. Kendi hesabınla onboarding'i tamamlayınca Keşfet'te bu kulüpler sana uyumuna göre sıralanır. Bulut projesine aynı veri `npx supabase db push --linked --include-seed` ile yüklenir; Faz 1 testleri için şu an yüklüdür. Demo verisini silmek için (bulutta SQL Editor'da):
   ```sql
   delete from public.clubs where created_by in (select id from auth.users where email like 'demo.%@kafadar.test');
   delete from auth.users where email like 'demo.%@kafadar.test';
@@ -177,10 +181,11 @@ Kulüp sayfasındaki "Kulüp sohbeti" kartı yalnızca üyelere görünür (`clu
 ## Sesli oda (LiveKit)
 
 - **Erişim kodu veritabanında:** üye, oturum penceresinde (başlamadan 10 dk önce → bitiş) `join_session` ile LiveKit adresini ve odaya özel bir erişim kodu alır. Kod HS256 imzalı bir JWT'dir ve pgcrypto ile veritabanında imzalanır (`20261028210000_session_voice_access.sql`). Ayrı bir Edge Function gerekmez; yerelde ~400 MB'lık Edge Runtime imajını indirmek de gerekmez. Kod yalnızca o oturumun odasına girer, yalnızca mikrofon yayınlar (`canPublishSources: microphone`), oturum bitişinden 5 dk sonra geçersizleşir; kimlik kullanıcı kimliği, görünen ad profildeki addır.
-- **Anahtarlar Vault'ta:** `livekit_url`, `livekit_api_key`, `livekit_api_secret` Supabase Vault'ta şifreli durur; istemci rolleri okuyamaz. Yerelde `npm run voice:configure:local` `.env.livekit` dosyasından yazar (değerleri ekrana basmaz).
+- **Anahtarlar Vault'ta:** `livekit_url`, `livekit_api_key`, `livekit_api_secret` Supabase Vault'ta şifreli durur; istemci rolleri okuyamaz. Yerelde `npm run voice:configure:local` `.env.livekit` dosyasından yazar (değerleri ekrana basmaz). Bulutta `npm run voice:configure:cloud` aynısını bağlı projeye `supabase db query --linked` ile yazar; sorgu yalnızca sahibinin okuyabildiği geçici bir dosyadan gider ve hemen silinir.
 - **Maliyet planı:** LiveKit Cloud'un ücretsiz planı (ayda 5.000 dakika, kart istemez) prototipe yeter; 6 kişilik 60 dakikalık oturum yaklaşık 360 dakikadır. Büyüyünce açık kaynak LiveKit sunucusu kendi sunucumuzda çalışır (ör. aylık ~6 €'luk bir sunucu); yalnızca Vault'taki üç değer değişir, uygulama güncellenmez.
 - **Oda ekranı (`club/[id]/room`):** LiveKit React Native SDK'sı (`features/sessions/components/VoiceRoom.tsx`) yalnızca odaya girilirken tembel yüklenir; Expo Go'da yerel WebRTC modülü olmadığı, web'de de SDK çalışmadığı için orada "geliştirme sürümü gerekir" açıklaması gösterilir. Mikrofon izni istenir (reddedilirse dinleyici olarak girilir), ses hoparlörden gelir, konuşanın avatarı yeşil halkayla vurgulanır, kalan süre görünür ve oturum bitince oda kapanır.
 - **Geliştirme sürümü:** SDK Expo Go'da çalışmadığı için `eas.json`'daki `development` profiliyle EAS'ta derlenir. Uygulamanın JavaScript'i yine Metro'dan gelir; yeni bir yerel paket eklenmedikçe yeniden derleme gerekmez.
+- **Sürüm derlemesi (R8):** test ve mağaza sürümlerinde R8 kodu küçültür; geliştirme sürümünde çalışmaz. LiveKit'in WebRTC kütüphanesi, kendi içinde olmayan bir sınıfı (`livekit.org.jni_zero.JniZeroJni`) yalnızca kullanılmayan bir metotta andığı için R8 derlemeyi durdurur. `app.json`'daki `expo-build-properties` → `extraProguardRules` bu uyarıyı kapatır ve native koddan JNI ile çağrılan WebRTC sınıflarını korur. Kütüphanenin kendi kuralları da bu sınıfları korur; uygulama tarafındaki tekrar, bu sınıflar silinirse uygulamanın açılışta çökmesine karşı bir güvencedir.
 
 ## Premium ve reklam ödülü
 
@@ -223,7 +228,22 @@ complete ──complete_onboarding()──▶ (app)
 - **Şifre sıfırlama (kodla):** giriş ekranındaki "Şifremi unuttum" `resetPasswordForEmail` ile e-postaya 6 haneli kod gönderir (şablon `supabase/templates/recovery.html`, `otp_length` ↔ `RECOVERY_CODE_LENGTH`). Kod `verifyOtp({ type: 'recovery' })` ile doğrulanır, yeni şifre `updateUser` ile kaydedilir. Bağlantı yerine kod kullanılır: derin bağlantı gerekmez, yerel Supabase'in `127.0.0.1` adresli bağlantıları telefonda açılmaz sorunu da olmaz. Kayıtlı olmayan adres için de hata verilmez; hangi adreslerin kayıtlı olduğu anlaşılmaz.
 - **Kurtarma oturumu:** kod doğrulanınca Supabase oturum açar ve `PASSWORD_RECOVERY` olayını yayar. `AuthProvider.passwordRecovery` bu durumda kullanıcıyı yeni şifre kaydedilene (`USER_UPDATED`) kadar giriş ekranlarında tutar (`src/app/_layout.tsx`). Yeni şifre reddedilirse kod yeniden istenmez, yalnızca şifre tekrar denenir; "Vazgeç" kurtarma oturumunu kapatır.
 - **Hesap silme:** Profil sekmesinin altındaki "Hesabı sil". Şifre yeniden istenir ve sunucuda doğrulanır: `delete_my_account(p_password)` şifreyi `auth.users`'taki bcrypt özetiyle karşılaştırır, sonra kullanıcıyı siler (`20261029171500_delete_account.sql`). Böylece çalınmış bir oturumla hesap silinemez. Geri kalanını yabancı anahtarlar yapar: profil, puanlar, üyelikler, mesajlar, kendi raporları ve reklam ödülü silinir; hakkındaki raporlar anonim kalır; kurduğu kulüpler ve planladığı oturumlar sürer, tek üyesi olduğu kulüp kapanır. İstemci bu cihazdaki simüle premium kayıtlarını ve yerel oturumu da temizler.
-- **Bulut:** e-posta şablonu Dashboard → Authentication → Email Templates → Reset Password'a yazılır. Supabase'in yerleşik e-posta gönderimi saatte birkaç e-postayla sınırlıdır; gerçek kullanıcılar için kendi SMTP sağlayıcısı (Auth → SMTP Settings) bağlanır.
+- **Bulut:** Supabase'in yerleşik e-postası yalnızca proje ekibinin adreslerine ve saatte birkaç e-posta gönderir. Ekip dışındaki bir adres için Auth `email_address_not_authorized` döner ve uygulama bunu açıklayan bir mesaj gösterir. Yeni ücretsiz projelerde e-posta şablonu, kendi SMTP sağlayıcısı (Auth → SMTP Settings) bağlanmadan düzenlenemiyor. SMTP bağlanınca `recovery.html`, Authentication → Email Templates → Reset Password'a yazılır.
+
+## Ortamlar ve dağıtım
+
+| | Geliştirme sürümü | Test sürümü |
+|---|---|---|
+| EAS profili | `development` | `preview` |
+| Uygulama | Kafadar · `com.kafadar.app` | Kafadar Test · `com.kafadar.app.preview` |
+| JavaScript | Bilgisayardaki Metro'dan | APK'nın içinde |
+| Supabase | `.env`'deki proje (genelde Docker'daki yerel Supabase) | Bulut projesi (`eas.json` → `preview.env`) |
+
+- **Varyant:** `app.config.js`, `APP_VARIANT=preview` olunca `app.json`'daki adı, paket adını ve bağlantı şemasını değiştirir. İki sürüm aynı telefona yan yana kurulur ve ayrı imza anahtarlarıyla imzalanır. APK küçük kalsın diye test sürümü yalnızca `armeabi-v7a` ve `arm64-v8a` için derlenir.
+- **Bulut projesi:** Supabase, Frankfurt (eu-central-1), Postgres 17. Şema yalnızca migration'lardan kurulur (`npm run db:push`); Dashboard'dan elle şema değişikliği yapılmaz. Faz 1 testleri için demo verisi de yüklüdür; gerçek kullanıcılardan önce silinir (bkz. [Bakım ve demo](#bakım-ve-demo)).
+- **Anahtarlar:** istemciye yalnızca publishable anahtar girer. Yetkiyi RLS ve RPC'ler sınırladığı için `eas.json`'da durması güvenlidir; `service_role` / secret anahtar hiçbir dosyaya yazılmaz. LiveKit anahtarları Vault'tadır.
+- **Auth:** e-posta doğrulaması kapalıdır, çünkü Supabase'in yerleşik e-postası yalnızca proje ekibine gider. Şifre sıfırlama kodu için kendi SMTP sağlayıcısı gerekir (bkz. [Hesap işlemleri](#hesap-işlemleri)).
+- **Güvenlik danışmanı:** `npx supabase db advisors --linked` yalnızca uyarı verir. `authenticated` rolünün `SECURITY DEFINER` RPC'leri çağırabilmesi bilinçlidir, çünkü iş kuralları bu RPC'lerdedir.
 
 ## Faz 1 / Faz 2 sınırı
 

@@ -1,11 +1,17 @@
-// .env.livekit içindeki LiveKit adresini ve anahtarlarını yerel Supabase'in Vault'una yazar.
-// Değerler ekrana basılmaz ve komut satırında görünmez: psql'e standart girişten gider.
-// Kullanım: .env.livekit.example → .env.livekit olarak kopyala, doldur, `npm run voice:configure:local`
+// .env.livekit içindeki LiveKit adresini ve anahtarlarını Supabase Vault'una yazar.
+//   yerel (varsayılan): Docker'daki yerel Supabase, psql'e standart girişten
+//   --linked: bağlı bulut projesi, `supabase db query --linked` ile (önce `supabase link`)
+// Değerler ekrana basılmaz ve komut satırında görünmez.
+// Kullanım: .env.livekit.example → .env.livekit olarak kopyala, doldur,
+//   `npm run voice:configure:local` ya da `npm run voice:configure:cloud`
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 const ENV_FILE = new URL('../.env.livekit', import.meta.url);
 const CONTAINER = 'supabase_db_kafadar';
+const LINKED = process.argv.includes('--linked');
 
 if (!existsSync(ENV_FILE)) {
   console.error('.env.livekit bulunamadı. .env.livekit.example dosyasını .env.livekit olarak kopyalayıp doldur.');
@@ -27,7 +33,7 @@ const settings = {
   livekit_api_secret: values.LIVEKIT_API_SECRET,
 };
 
-// Yalnızca harf, rakam ve URL karakterleri: tırnak vb. SQL'e sızamaz
+// Yalnızca harf, rakam ve URL karakterleri: tırnak vb. SQL'e sızamaz, değerler tırnak içinde güvenle yazılır
 const invalid = Object.entries(settings)
   .filter(([, value]) => !value || !/^[\w:/.-]+$/.test(value))
   .map(([name]) => name);
@@ -41,27 +47,49 @@ if (!/^wss?:\/\//.test(settings.livekit_url)) {
 }
 
 const sql = [
-  ...Object.entries(settings).map(([name, value]) => `\\set ${name} '${value}'`),
   `delete from vault.secrets where name in (${Object.keys(settings)
     .map((name) => `'${name}'`)
     .join(', ')});`,
-  ...Object.keys(settings).map((name) => `select vault.create_secret(:'${name}', '${name}');`),
+  ...Object.entries(settings).map(([name, value]) => `select vault.create_secret('${value}', '${name}');`),
 ].join('\n');
 
-const result = spawnSync(
-  'docker',
-  ['exec', '-i', CONTAINER, 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-o', '/dev/null'],
-  { input: sql, encoding: 'utf8' },
-);
+const result = LINKED ? runLinked(sql) : runLocal(sql);
 
 if (result.status !== 0) {
   // Hata metni sorguyu (dolayısıyla anahtarları) içerebilir: ekrana basmadan önce gizle
   const message = Object.values(settings).reduce(
     (text, value) => text.split(value).join('***'),
-    (result.stderr || result.error?.message || 'bilinmeyen hata').trim(),
+    (result.stderr || result.stdout || result.error?.message || 'bilinmeyen hata').trim(),
   );
-  console.error(`Vault'a yazılamadı (yerel Supabase çalışıyor mu?): ${message}`);
+  console.error(
+    `Vault'a yazılamadı (${LINKED ? 'proje bağlı ve `supabase login` yapılmış mı?' : 'yerel Supabase çalışıyor mu?'}): ${message}`,
+  );
   process.exit(1);
 }
 
-console.log("LiveKit ayarları yerel Supabase Vault'una yazıldı.");
+console.log(
+  LINKED ? "LiveKit ayarları bağlı Supabase projesinin Vault'una yazıldı." : "LiveKit ayarları yerel Supabase Vault'una yazıldı.",
+);
+
+function runLocal(query) {
+  return spawnSync(
+    'docker',
+    ['exec', '-i', CONTAINER, 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-o', '/dev/null'],
+    { input: query, encoding: 'utf8' },
+  );
+}
+
+// Sorgu yalnızca sahibinin okuyabildiği geçici bir dosyadan gider ve hemen silinir
+function runLinked(query) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'kafadar-voice-'));
+  const file = path.join(dir, 'vault.sql');
+  try {
+    writeFileSync(file, query, { mode: 0o600 });
+    return spawnSync('npx', ['supabase', 'db', 'query', '--linked', '-f', file], {
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
