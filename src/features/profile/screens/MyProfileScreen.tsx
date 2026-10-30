@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText, Avatar, Button, LoadingView, Screen } from '@/components/ui';
+import { appVersionLabel } from '@/features/app-update/version';
 import { signOut } from '@/features/auth/api';
 import { useMyClubs } from '@/features/clubs/queries';
 import { MembershipBadge } from '@/features/premium/components/MembershipBadge';
@@ -111,6 +112,9 @@ export function MyProfileScreen({
             Hesabı sil
           </AppText>
         </Pressable>
+        <AppText variant="caption" tone="subtle">
+          {appVersionLabel()}
+        </AppText>
       </View>
     </Screen>
   );

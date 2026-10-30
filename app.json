@@ -2,7 +2,13 @@
   "expo": {
     "name": "Kafadar",
     "slug": "kafadar",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fd457982-981d-4b25-b3c0-7770fa84af6d"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kafadar",
@@ -13,6 +19,7 @@
     },
     "android": {
       "package": "com.kafadar.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0E0D12",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -37,6 +44,14 @@
       ],
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#F5B544",
+          "defaultChannel": "oturumlar"
+        }
+      ],
       [
         "expo-build-properties",
         {

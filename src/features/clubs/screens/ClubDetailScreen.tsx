@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Avatar, Button, Chip, ErrorView, LoadingView } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
+import { NotificationPrompt } from '@/features/notifications/components/NotificationPrompt';
 import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
 import { ClubUpgradeCard } from '@/features/premium/components/ClubUpgradeCard';
 import { SessionCard } from '@/features/sessions/components/SessionCard';
@@ -162,6 +163,7 @@ export function ClubDetailScreen({
               onSchedule={onScheduleSession}
               onJoin={onJoinSession}
             />
+            <NotificationPrompt />
             <ClubUpgradeCard clubId={clubId} onPress={onUpgradeClub} />
           </>
         ) : null}

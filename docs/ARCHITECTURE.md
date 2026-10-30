@@ -13,6 +13,8 @@ Bu belge Faz 1 (geliştirme / doğrulama prototipi) için kurulan yapıyı ve pr
 | Backend | Supabase: Auth, Postgres 17, RLS, Realtime, pgvector | İş kuralları veritabanında da uygulanır |
 | Sesli oturum | LiveKit (açık kaynak) | Önce LiveKit Cloud'un ücretsiz planı, büyüyünce kendi sunucumuz; erişim kodu veritabanında imzalanır, istemci SDK'sı development build ister |
 | Derleme | EAS Build | `development`: Metro'ya bağlanan geliştirme sürümü; `preview`: bulut projesine bağlı "Kafadar Test" APK'sı (bkz. [Ortamlar ve dağıtım](#ortamlar-ve-dağıtım)) |
+| Uzaktan güncelleme | EAS Update | Test sürümü `preview` kanalını izler; JavaScript değişiklikleri yeni APK olmadan gider |
+| Bildirim | expo-notifications · Expo push servisi (FCM V1) | Sunucu `pg_cron` + `pg_net` ile gönderir (bkz. [Oturum bildirimleri](#oturum-bildirimleri)) |
 
 ## Klasör yapısı
 
@@ -34,6 +36,8 @@ kafadar/
 │   │   ├── clubs/                # Açık kulüpler: kur, katıl, ayrıl; kulüp sayfası, Kulüplerim
 │   │   ├── chat/                 # Kulüp sohbeti: Realtime, iyimser gönderim, sayfalama, silme
 │   │   ├── sessions/             # Oturum planlama, oturumun filmi ve LiveKit sesli oda
+│   │   ├── notifications/        # Oturum bildirimleri: izin, push kodu kaydı, bildirime dokununca yönlendirme
+│   │   ├── app-update/           # Uzaktan güncelleme: "yeni sürüm hazır" sorusu, sürüm etiketi
 │   │   ├── premium/              # Plus / VIP, kulüp yükseltmesi, özel kulüpler, reklam ödülü (Faz 1: ödeme simülasyonu)
 │   │   ├── moderation/           # Raporla / engelle (Faz 1: yalnızca kayıt)
 │   │   └── people/               # Benzer kişiler ve herkese açık kişi sayfası
@@ -45,8 +49,9 @@ kafadar/
 │   ├── config.toml
 │   ├── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
 │   └── seed.sql                  # Demo: 15 kullanıcı ve 5 kulüp (yerelde db:seed:local, bulutta --include-seed)
-├── tests/db/                     # Şema, uyum, kulüp kuralı, oturumun filmi, reklam ödülü ve hesap silme testleri (PGlite + node:test) — `npm run db:test`
+├── tests/db/                     # Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, reklam ödülü ve hesap silme testleri (PGlite + node:test) — `npm run db:test`
 ├── scripts/configure-voice.mjs   # LiveKit anahtarlarını yerel ya da bulut Vault'una yazar
+├── scripts/publish-update.mjs    # Test sürümüne denetlenmiş uzaktan güncelleme gönderir
 ├── app.config.js                 # Test sürümü varyantı (APP_VARIANT=preview): ayrı ad ve paket adı
 ├── eas.json                      # EAS profilleri: development, preview (bulut), production
 └── docs/ARCHITECTURE.md
@@ -83,6 +88,7 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
                            │                           └─< chat_messages   (Realtime)
                            ├─< user_blocks
                            ├─< reports
+                           ├─< push_tokens                 (Expo push kodları, cihaz başına)
                            └─1:1─ ad_rewards               (reklam ödülü: +1 kulüp hakkı)
 ```
 
@@ -94,21 +100,22 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 | `taste_vectors` | Uyum girdisi | Taban çizgisinden sapma vektörü + HNSW kosinüs indeksi. Puan eklenince, değişince ya da silinince tetikleyiciyle yenilenir. İstemci erişemez. |
 | `taste_anchors` | Vektör boyutları | Boyut → başlık. İlk 48'i onboarding havuzu; boşlar popüler başlıklarla dolar, mevcutlar yeniden sıralanmaz. |
 | `clubs` + `club_members` | Kulüpler (4–6 kişi) | Herkes kurabilir (`created_by` kurucudur) ve katılabilir. Durum üye sayısından türetilir, en fazla 6 aktif üye tetikleyiciyle garanti (bkz. [Kulüp kuralları](#kulüp-kuralları)). Ayrılanlar `left_at` ile tutulur, yeniden katılabilir. |
-| `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`, isteğe bağlı film (`title_id`, bkz. [Oturum planlama](#oturum-planlama)). |
+| `club_sessions` | Planlı oturumlar | Süre 45–60 dk (CHECK), `livekit_room`, isteğe bağlı film (`title_id`, bkz. [Oturum planlama](#oturum-planlama)). `announced_at` / `reminded_at`: hangi bildirimin gittiği. |
 | `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), kimliği istemci üretebilir (iyimser gönderim), Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). Silinen mesajın metni sunucuda boşaltılır; engellediğin kişinin mesajları sana gelmez (bkz. [Kulüp sohbeti](#kulüp-sohbeti)). |
 | `user_blocks`, `reports` | Moderasyon kayıtları | Engel tek yönlü gizler: engelleyen, engellenenin mesajlarını görmez. Engelli çiftler aynı kulübe katılamaz; öneri ve benzer kişi listeleri engellenenleri göstermez. Raporlar Faz 1'de yalnızca kayda geçer. |
+| `push_tokens` | Cihazların push kodları | Birincil anahtar koddur: aynı cihazda başka hesaba geçilince kod taşınır. İstemci tabloya erişmez; `register_push_token` / `unregister_push_token` ile yazar (bkz. [Oturum bildirimleri](#oturum-bildirimleri)). |
 | `ad_rewards` | Reklam ödülü | Kişi başı tek satır (birincil anahtar `user_id`): ödüllü reklamla kazanılan +1 kulüp hakkı. Faz 1'de kaynak `ad_mock`. İstemci yalnızca kendi satırını okur; yazma `claim_ad_reward` ile (bkz. [Premium ve reklam ödülü](#premium-ve-reklam-ödülü)). |
 
 ### Güvenlik modeli
 
 - Tüm tablolarda RLS açık; `anon` rolü hiçbir tabloya erişemez.
 - **Kolon yetkileri:** istemci `profiles` içinde yalnızca `username`, `display_name`, `bio`, `avatar_url` alanlarını güncelleyebilir. `age_verified_at` ve `onboarding_completed_at` yalnızca RPC'lerle değişir.
-- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock); hesap için `delete_my_account`. Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
+- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock); hesap için `delete_my_account`; bildirimler için `register_push_token`, `unregister_push_token` (gönderen `send_session_notifications`'ı yalnızca `pg_cron` çalıştırır). Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
 - **Görünürlük:** Keşfet akışı için onboarding'i bitmiş profiller, arşivlenmemiş kulüpler ve aktif üyelikler oturum açmış herkese görünür. Puanlar ve zevk vektörleri yalnızca sahibine açıktır; kullanıcı başkalarının puanını değil, yalnızca kendisiyle olan uyumu RPC'lerden alır. Kulüp sohbetini yalnızca aktif üyeler okur ve yazar. Oturumun filmini kimin izlediği (puanı değil) kulüp üyelerine görünür.
 - RLS yardımcı fonksiyonları API'ye kapalı `private` şemasındadır.
 - Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır. Kullanıcı hesabını uygulamadan şifresiyle siler (bkz. [Hesap işlemleri](#hesap-işlemleri)).
 
-Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
+Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, bildirimler, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
 
 ## Uyum ve öneriler
 
@@ -187,6 +194,24 @@ Kulüp sayfasındaki "Kulüp sohbeti" kartı yalnızca üyelere görünür (`clu
 - **Geliştirme sürümü:** SDK Expo Go'da çalışmadığı için `eas.json`'daki `development` profiliyle EAS'ta derlenir. Uygulamanın JavaScript'i yine Metro'dan gelir; yeni bir yerel paket eklenmedikçe yeniden derleme gerekmez.
 - **Sürüm derlemesi (R8):** test ve mağaza sürümlerinde R8 kodu küçültür; geliştirme sürümünde çalışmaz. LiveKit'in WebRTC kütüphanesi, kendi içinde olmayan bir sınıfı (`livekit.org.jni_zero.JniZeroJni`) yalnızca kullanılmayan bir metotta andığı için R8 derlemeyi durdurur. `app.json`'daki `expo-build-properties` → `extraProguardRules` bu uyarıyı kapatır ve native koddan JNI ile çağrılan WebRTC sınıflarını korur. Kütüphanenin kendi kuralları da bu sınıfları korur; uygulama tarafındaki tekrar, bu sınıflar silinirse uygulamanın açılışta çökmesine karşı bir güvencedir.
 
+## Oturum bildirimleri
+
+- **Ne zaman:** oturum planlanınca, planlayan dışındaki aktif üyelere "Yeni oturum: Cuma, 6 Kasım 21:00 · Film" gider. Sesli oda açılınca (başlamadan 10 dk önce, `private.session_join_early()`) bütün aktif üyelere "Oturum 10 dakika sonra başlıyor, sesli oda açıldı" gider. İptal edilen ya da bitmiş oturum için bildirim gitmez. Bildirime dokununca kulüp sayfası açılır (`data.url`, `useNotificationTaps`).
+- **Gönderim veritabanında:** `send_session_notifications()` her dakika `pg_cron`'la çalışır (`20261030180000_session_notifications.sql`).
+  - Bildirimi gelen oturumları `for update skip locked` ile kilitleyip `announced_at` / `reminded_at` ile işaretler; üst üste binen iki çalışma aynı bildirimi göndermez.
+  - Mesajlar `pg_net` ile Expo'nun push servisine 100'lük gruplarla gider; istek, işlem kaydedildikten sonra çıkar.
+  - Expo'nun API'si anahtar istemez ve Android'e FCM V1 üzerinden ulaşır; FCM servis hesabı anahtarı expo.dev'de durur. Ayrı bir Edge Function gerekmez.
+  - Hatırlatmanın `ttl`'i 15 dakikadır: zamanında teslim edilemeyen hatırlatma düşer.
+- **Push kodları:** uygulama, izin varsa açılışta ve izin yeni verildiğinde cihazın Expo push kodunu `register_push_token` ile kaydeder (`features/notifications`). Kod birincil anahtardır; aynı cihazda başka hesaba geçilince kod yeni hesaba taşınır. Çıkış yapılırken `unregister_push_token` ile silinir; hesap silinince yabancı anahtarla gider.
+- **İzin:**
+  - Android 13+ izni kulüp sayfasındaki karttan (`NotificationPrompt`) sorulur. İzin penceresi ancak bildirim kanalı ("oturumlar", sunucudaki `channelId` ile aynı) oluşturulduktan sonra açılır.
+  - İki kez reddedilen izin yalnızca telefonun ayarlarından açılabildiği için kart o durumda ayarlara götürür.
+  - Uygulama açıkken gelen bildirim de gösterilir.
+- **Test:** PGlite'ta `pg_cron` ve `pg_net` yoktur; migration uzantıları yalnızca bulunduklarında kurar. `tests/db/notifications.test.mjs`, `net.http_post`'un sahtesiyle kime hangi bildirimin gittiğini, tekrar gönderilmediğini ve gruplamayı denetler.
+- **Henüz yok:**
+  - Expo'nun makbuzları (`DeviceNotRegistered` vb.) okunmuyor. Uygulamayı silen cihazın kodu, cihaz başka bir hesaba geçene ya da hesap silinene kadar tabloda kalır.
+  - Bildirim tercihleri ve sohbet bildirimleri.
+
 ## Premium ve reklam ödülü
 
 Ödemeler Faz 2 özelliğidir: Faz 1'de ekranlar ve akış tamdır ama ödeme alınmaz, ücretli ayrıcalıklar açılmaz. Yalnızca ücretsiz reklam ödülü gerçekten işler.
@@ -236,10 +261,14 @@ complete ──complete_onboarding()──▶ (app)
 |---|---|---|
 | EAS profili | `development` | `preview` |
 | Uygulama | Kafadar · `com.kafadar.app` | Kafadar Test · `com.kafadar.app.preview` |
-| JavaScript | Bilgisayardaki Metro'dan | APK'nın içinde |
+| JavaScript | Bilgisayardaki Metro'dan | APK'nın içinde; değişiklikler uzaktan güncellemeyle (`preview` kanalı) |
 | Supabase | `.env`'deki proje (genelde Docker'daki yerel Supabase) | Bulut projesi (`eas.json` → `preview.env`) |
 
-- **Varyant:** `app.config.js`, `APP_VARIANT=preview` olunca `app.json`'daki adı, paket adını ve bağlantı şemasını değiştirir. İki sürüm aynı telefona yan yana kurulur ve ayrı imza anahtarlarıyla imzalanır. APK küçük kalsın diye test sürümü yalnızca `armeabi-v7a` ve `arm64-v8a` için derlenir.
+- **Varyant:** `app.config.js`, `APP_VARIANT=preview` olunca `app.json`'daki adı, paket adını ve bağlantı şemasını değiştirir. İki sürüm aynı telefona yan yana kurulur ve ayrı imza anahtarlarıyla imzalanır. APK küçük kalsın diye test sürümü yalnızca `armeabi-v7a` ve `arm64-v8a` için, geliştirme sürümü yalnızca `arm64-v8a` için derlenir.
+- **Uzaktan güncelleme (EAS Update):**
+  - `npm run update:preview`, paketi `preview` profilinin değerleriyle ve yerel `.env` yüklenmeden üretir, içinde bulut adresi olduğunu denetler, sonra `preview` kanalına yayınlar (`scripts/publish-update.mjs`). Bunun nedeni, `eas update`'in derleme profilinin `env` alanını okumaması.
+  - `runtimeVersion` politikası `appVersion`: yeni bir yerel paket eklenince `app.json`'daki `version` artırılır ve yeni APK derlenir. Böylece güncelleme, içinde gereken yerel kod olmayan eski APK'lara gitmez.
+  - Uygulama öne gelince de en fazla 15 dakikada bir güncellemeye bakar ve inen güncelleme için yeniden başlatmayı sorar (`features/app-update`); sesli odada sormaz.
 - **Bulut projesi:** Supabase, Frankfurt (eu-central-1), Postgres 17. Şema yalnızca migration'lardan kurulur (`npm run db:push`); Dashboard'dan elle şema değişikliği yapılmaz. Faz 1 testleri için demo verisi de yüklüdür; gerçek kullanıcılardan önce silinir (bkz. [Bakım ve demo](#bakım-ve-demo)).
 - **Anahtarlar:** istemciye yalnızca publishable anahtar girer. Yetkiyi RLS ve RPC'ler sınırladığı için `eas.json`'da durması güvenlidir; `service_role` / secret anahtar hiçbir dosyaya yazılmaz. LiveKit anahtarları Vault'tadır.
 - **Auth:** e-posta doğrulaması kapalıdır, çünkü Supabase'in yerleşik e-postası yalnızca proje ekibine gider. Şifre sıfırlama kodu için kendi SMTP sağlayıcısı gerekir (bkz. [Hesap işlemleri](#hesap-işlemleri)).

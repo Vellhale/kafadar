@@ -31,6 +31,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_TITLE: 'Film adını kontrol et.',
   INVALID_TITLE_YEAR: 'Yapım yılı geçersiz.',
   INVALID_PASSWORD: 'Şifre hatalı.',
+  INVALID_PUSH_TOKEN: 'Bu telefon bildirimlere kaydedilemedi.',
   // Supabase Auth hata kodları
   invalid_credentials: 'E-posta veya şifre hatalı.',
   user_already_exists: 'Bu e-postayla kayıtlı bir hesap zaten var.',

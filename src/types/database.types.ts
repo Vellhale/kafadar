@@ -128,6 +128,7 @@ export type Database = {
       };
       club_sessions: {
         Row: {
+          announced_at: string | null;
           club_id: string;
           created_at: string;
           created_by: string | null;
@@ -135,6 +136,7 @@ export type Database = {
           ended_at: string | null;
           id: string;
           livekit_room: string | null;
+          reminded_at: string | null;
           starts_at: string;
           status: Database["public"]["Enums"]["session_status"];
           title_id: number | null;
@@ -142,6 +144,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          announced_at?: string | null;
           club_id: string;
           created_at?: string;
           created_by?: string | null;
@@ -149,12 +152,14 @@ export type Database = {
           ended_at?: string | null;
           id?: string;
           livekit_room?: string | null;
+          reminded_at?: string | null;
           starts_at: string;
           status?: Database["public"]["Enums"]["session_status"];
           title_id?: number | null;
           topic?: string | null;
         };
         Update: {
+          announced_at?: string | null;
           club_id?: string;
           created_at?: string;
           created_by?: string | null;
@@ -162,6 +167,7 @@ export type Database = {
           ended_at?: string | null;
           id?: string;
           livekit_room?: string | null;
+          reminded_at?: string | null;
           starts_at?: string;
           status?: Database["public"]["Enums"]["session_status"];
           title_id?: number | null;
@@ -272,6 +278,36 @@ export type Database = {
           username?: string | null;
         };
         Relationships: [];
+      };
+      push_tokens: {
+        Row: {
+          platform: string;
+          token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          platform: string;
+          token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          platform?: string;
+          token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       ratings: {
         Row: {
@@ -596,6 +632,7 @@ export type Database = {
       leave_club: { Args: { p_club_id: string }; Returns: undefined };
       person_compatibility: { Args: { p_user_id: string }; Returns: number };
       rebuild_taste_space: { Args: Record<PropertyKey, never>; Returns: number };
+      register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       schedule_session: {
         Args: {
           p_club_id: string;
@@ -629,6 +666,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      send_session_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       submit_age_verification: {
         Args: {
           p_assertion: string;
@@ -636,6 +674,7 @@ export type Database = {
         };
         Returns: string;
       };
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined };
     };
     Enums: {
       ad_reward_source: "admob" | "ad_mock";

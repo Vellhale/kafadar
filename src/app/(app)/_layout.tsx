@@ -1,9 +1,21 @@
-import { Stack } from 'expo-router';
+import { router, Stack, usePathname, type Href } from 'expo-router';
 
+import { useUpdatePrompt } from '@/features/app-update/useUpdatePrompt';
+import { usePushRegistration } from '@/features/notifications/queries';
+import { useNotificationTaps } from '@/features/notifications/useNotificationTaps';
 import { colors } from '@/theme';
+
+// Bildirimdeki adres sunucudan gelir (send_session_notifications: /club/<id>)
+const openNotificationUrl = (url: string) => router.push(url as Href);
 
 // Ana uygulama: alt sekmeler + üstlerine açılan sayfalar (kulüp, sohbet, kişi, düzenleme, premium).
 export default function AppLayout() {
+  const pathname = usePathname();
+  usePushRegistration();
+  useNotificationTaps(openNotificationUrl);
+  // Sesli odadayken "yeniden başlat" sorulmaz
+  useUpdatePrompt(!pathname.endsWith('/room'));
+
   return (
     <Stack
       screenOptions={{

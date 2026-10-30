@@ -57,11 +57,12 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
 | `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, başlık eşleştirme, premium fiyat ve abonelik hesapları, tarih ve metin yardımcıları) |
-| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
 | `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
 | `npm run voice:configure:cloud` | Aynı değerleri bağlı bulut projesinin Vault'una yazar (önce `npx supabase link`) |
+| `npm run update:preview -- "mesaj"` | Test sürümüne uzaktan güncelleme gönderir; `--dry-run` paketi yalnızca üretip denetler |
 | `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
 | `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
 | `npm run db:types:local` | Aynısını çalışan yerel Supabase'ten yapar (bulut projesi bağlı değilken) |
@@ -155,9 +156,34 @@ npx eas-cli@latest build --profile preview --platform android
 
 - `eas.json`'daki `preview` profili `APP_VARIANT=preview` ile derler. `app.config.js` bu durumda uygulamanın adını, paket adını (`com.kafadar.app.preview`) ve bağlantı şemasını değiştirir; test sürümü geliştirme sürümünün yanına ayrı bir uygulama olarak kurulur. İlk derlemede EAS bu paket adı için yeni bir imza anahtarı oluşturup saklar.
 - Bulut projesinin adresi ve publishable anahtarı profilin `env` alanındadır; yerel `.env` EAS'a yüklenmez. Proje değişirse bu iki değeri `eas.json`'da güncelle.
-- JavaScript APK'nın içindedir, Metro gerekmez. Kod değişikliklerini test edenlere ulaştırmak için yeniden derle.
+- JavaScript APK'nın içindedir, Metro gerekmez. Kod değişiklikleri yeni APK olmadan, uzaktan güncellemeyle gider (aşağıda).
 - APK küçük kalsın diye yalnızca telefon işlemcileri (ARM) için derlenir.
 - Derleme bitince build sayfasındaki kurulum bağlantısını ya da QR kodunu test edenlerle paylaş; Expo hesabı gerekmez. Android, APK'yı indiren tarayıcıya bilinmeyen uygulamaları yükleme izni vermeni ister.
+
+### Test sürümüne güncelleme göndermek
+
+```bash
+npm run update:preview -- "Sohbette mesaj silme düzeltildi"
+```
+
+- Telefon güncellemeyi uygulama açılırken indirir; uygulama arka plandan öne gelince de en fazla 15 dakikada bir bakar. Güncelleme inince uygulama "Yeni sürüm hazır" diye sorar; "Sonra" denirse bir sonraki açılışta uygulanır. Sesli odadayken sorulmaz.
+- `eas update`, `eas.json`'daki derleme profilinin `env` alanını okumaz ve yerel `.env`'deki yerel Supabase adresini pakete gömebilir. Betik bu yüzden paketi `preview` profilinin değerleriyle ve `.env` yüklenmeden üretir; içinde bulut adresinin olduğunu, yerel adresin olmadığını denetledikten sonra yayınlar.
+- Uzaktan güncelleme yalnızca JavaScript'i ve görselleri değiştirir. Yeni bir yerel paket eklenince `app.json`'daki `version` artırılır ve yeni APK derlenir. Güncellemeler yalnızca aynı sürümdeki APK'lara gider (`runtimeVersion: appVersion`); böylece eski APK'lar, içlerinde olmayan yerel koda ihtiyaç duyan bir güncelleme almaz.
+- Profil sekmesinin altında kurulu sürüm ve son güncellemenin zamanı görünür; test edenler hangi sürümde olduklarını oradan söyler.
+
+## Oturum bildirimleri
+
+Kulüp üyelerine iki bildirim gider: oturum planlanınca (planlayan dışındakilere) ve sesli oda açılınca, yani başlamadan 10 dakika önce (herkese). Bildirime dokununca kulüp sayfası açılır. İzin, kulüp sayfasındaki "Oturumları kaçırma" kartından istenir. Bildirimler Expo Go'da ve web'de çalışmaz; geliştirme ya da test sürümü gerekir.
+
+Android bildirimleri Firebase Cloud Messaging (FCM) üzerinden gider. Bir kez kurulur:
+
+1. [console.firebase.google.com](https://console.firebase.google.com)'da bir proje aç (Google Analytics gerekmez).
+2. Projeye iki Android uygulaması ekle: `com.kafadar.app` (geliştirme) ve `com.kafadar.app.preview` (test). `google-services.json`'ı indirip proje köküne koy; iki uygulamayı da içerir. Bu dosyada yalnızca herkese açık tanımlayıcılar vardır, git'e girer.
+3. Firebase → Proje ayarları → Hizmet hesapları → **Yeni özel anahtar oluştur**. İnen JSON gizlidir; proje klasörüne koyma.
+4. expo.dev → kafadar → Project settings → Credentials → Android → iki paket adı için de **FCM V1 service account key** olarak bu JSON'u yükle, sonra bilgisayardan sil.
+5. Yeni geliştirme ve test sürümlerini derle.
+
+Sunucu tarafı migration'la kurulur: `send_session_notifications()` her dakika `pg_cron`'la çalışır ve bildirimleri `pg_net` ile Expo'nun push servisine gönderir. Yerel Supabase'te de aynı iş çalışır; telefonun push kodu yerel veritabanına kayıtlıysa bildirim gerçekten gelir.
 
 ## Claude Code ile tarayıcı kontrolü
 

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "140623454983",
+    "project_id": "kafadar-76a9e",
+    "storage_bucket": "kafadar-76a9e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:140623454983:android:c453d00b952fa9f3e71ba2",
+        "android_client_info": {
+          "package_name": "com.kafadar.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfz866zxUxF9KCjaIhwxQ0fEHyNkXRGcY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:140623454983:android:470a42099fbb0f65e71ba2",
+        "android_client_info": {
+          "package_name": "com.kafadar.app.preview"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfz866zxUxF9KCjaIhwxQ0fEHyNkXRGcY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

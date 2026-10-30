@@ -1,3 +1,4 @@
+import { unregisterThisDevice } from '@/features/notifications/api';
 import { supabase } from '@/lib/supabase';
 
 export async function signInWithEmail(email: string, password: string): Promise<string> {
@@ -17,6 +18,8 @@ export async function signUpWithEmail(email: string, password: string): Promise<
 }
 
 export async function signOut(): Promise<void> {
+  // Oturum kapanmadan önce: bu cihaz artık hesabın bildirimlerini almasın
+  await unregisterThisDevice();
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
