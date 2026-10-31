@@ -64,6 +64,7 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm run voice:configure:cloud` | Aynı değerleri bağlı bulut projesinin Vault'una yazar (önce `npx supabase link`) |
 | `npm run update:preview -- "mesaj"` | Test sürümüne uzaktan güncelleme gönderir; `--dry-run` paketi yalnızca üretip denetler |
 | `npm run metrics` | Bulut projesinde doğrulama hunisini ve haftalık hareketi gösterir; `-- --local` yerel veritabanında. Demo hesaplar sayılmaz |
+| `npm run dashboard` | Ölçüm panelini ayrı bir pencerede açar; `npm run dashboard:shortcut` masaüstüne kısayolunu koyar (Windows) |
 | `npm run db:push` | Migration'ları bağlı Supabase projesine uygular |
 | `npm run db:types` | Şemadan `src/types/database.types.ts` dosyasını yeniden üretir |
 | `npm run db:types:local` | Aynısını çalışan yerel Supabase'ten yapar (bulut projesi bağlı değilken) |
@@ -198,6 +199,18 @@ Prototipin sorusuna, yani insanların kulübe katılıp oturumlara gelip gelmedi
 - **Haftalık hareket:** son 8 hafta için kayıt, başlangıç adımlarını bitiren, kulübe katılım, planlanan ve yapılan oturum (en az iki kişinin odaya girdiği), odaya giren kişi, mesaj ve aktif kullanıcı sayısı.
 
 Sesli odaya giriş, uygulama odaya bağlanmak için erişim kodunu aldığında kaydedilir; odada kalınan süre henüz ölçülmüyor. `npm run metrics -- --local` aynı tabloları yerel veritabanından gösterir.
+
+### Ölçüm paneli
+
+Masaüstündeki **Kafadar Paneli** kısayolu ya da `npm run dashboard`, ölçümleri ayrı bir pencerede gösterir. Kısayol yoksa `npm run dashboard:shortcut` oluşturur.
+
+- **Özet:** kayıt olan, bu hafta aktif (geçen haftaya göre), gerçekleşen oturum, sesli odaya giren ve sohbet mesajı.
+- **Doğrulama hunisi:** her adımın kayıtlara ve bir önceki adıma oranı; en büyük kayıp işaretli.
+- **Değerlendirme:** verinin şu an söylediklerini kısa cümlelerle yazar; kullanıcı sayısı azken oranların erken olduğunu hatırlatır.
+- **Haftalık hareket:** sekiz ölçü için 4, 8 ya da 12 haftalık küçük grafikler. "Tablo" aynı sayıları tablo olarak gösterir.
+- **Kulüpler ve son oturumlar:** gerçek üyesi olmuş kulüpler ve en yeni 20 oturum.
+
+Üstten **Bulut** ya da **Yerel** veri seçilir; panel 5 dakikada bir kendini yeniler. Veri Supabase CLI ile okunur ve bilgisayardan çıkmaz: sunucu yalnızca bu bilgisayardan (127.0.0.1) erişilebilir. Panel penceresi kapanınca sunucu da kapanır.
 
 ## Claude Code ile tarayıcı kontrolü
 

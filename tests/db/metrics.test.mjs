@@ -121,4 +121,58 @@ describe('doğrulama ölçümü', () => {
     );
     assert.equal(previous.signups + previous.active_users, 0);
   });
+
+  it('panel verisi tek sorguda gelir: yalnızca gerçek üyeli kulüpler, son oturumlar; kişi bilgisi yok', async () => {
+    // Yalnızca demo hesabın üye olduğu kulüp panelde görünmez
+    await as(user.demo, () => rows(`select public.create_club('Demo Kulübü')`));
+    const { data } = await one('select private.metrics_dashboard(4) as data');
+
+    assert.deepEqual(Object.keys(data).sort(), ['clubs', 'funnel', 'generated_at', 'sessions', 'totals', 'weeks']);
+    assert.equal(data.funnel.length, 8);
+    assert.equal(data.weeks.length, 4);
+    assert.deepEqual(data.totals, {
+      users: 6,
+      sessions_planned: 2,
+      sessions_held: 1,
+      attendees: 2,
+      visits: 3,
+      repeat_attendees: 1,
+      messages: 3,
+    });
+
+    assert.deepEqual(
+      data.clubs.map(({ name, status, members, real_members, sessions_planned, sessions_held, attendees, messages }) => ({
+        name,
+        status,
+        members,
+        real_members,
+        sessions_planned,
+        sessions_held,
+        attendees,
+        messages,
+      })),
+      [
+        {
+          name: 'Ölçüm Kulübü',
+          status: 'active',
+          members: 5,
+          real_members: 4,
+          sessions_planned: 2,
+          sessions_held: 1,
+          attendees: 2,
+          messages: 3,
+        },
+      ],
+    );
+    assert.ok(data.clubs[0].last_activity);
+
+    // İptal edilen dahil üç oturum, en yeni başlangıç önce; demo hesabın girişi sayılmaz
+    assert.equal(data.sessions.length, 3);
+    assert.deepEqual(data.sessions.map((session) => session.attendees).sort(), [0, 1, 2]);
+    assert.ok(new Date(data.sessions[0].starts_at) >= new Date(data.sessions[2].starts_at));
+
+    const text = JSON.stringify(data);
+    assert.ok(!text.includes('@'));
+    for (const id of Object.values(user)) assert.ok(!text.includes(id));
+  });
 });

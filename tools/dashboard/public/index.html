@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kafadar Paneli</title>
+    <link rel="icon" href="/favicon.png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="/favicon.png" alt="" width="36" height="36" />
+        <div>
+          <h1>Kafadar Paneli</h1>
+          <p>Doğrulama ölçümü · demo hesaplar sayılmaz</p>
+        </div>
+      </div>
+      <div class="filters" role="toolbar" aria-label="Filtreler">
+        <div class="segmented" data-filter="source" role="group" aria-label="Veri kaynağı">
+          <button type="button" data-value="cloud" aria-pressed="true">Bulut</button>
+          <button type="button" data-value="local" aria-pressed="false">Yerel</button>
+        </div>
+        <div class="segmented" data-filter="weeks" role="group" aria-label="Dönem">
+          <button type="button" data-value="4" aria-pressed="false">4 hafta</button>
+          <button type="button" data-value="8" aria-pressed="true">8 hafta</button>
+          <button type="button" data-value="12" aria-pressed="false">12 hafta</button>
+        </div>
+        <button type="button" class="refresh" id="refresh">
+          <span class="refresh-icon" aria-hidden="true">↻</span>
+          Yenile
+        </button>
+        <span class="updated" id="updated" aria-live="polite"></span>
+      </div>
+    </header>
+
+    <main class="content" id="content" aria-busy="true">
+      <section class="notice" id="notice" hidden></section>
+
+      <section class="kpis" id="kpis" aria-label="Özet"></section>
+
+      <div class="grid">
+        <section class="card" aria-labelledby="funnel-title">
+          <header class="card-head">
+            <div>
+              <h2 id="funnel-title">Doğrulama hunisi</h2>
+              <p>Kayıt olanların yüzde kaçı her adıma ulaştı</p>
+            </div>
+          </header>
+          <ol class="funnel" id="funnel"></ol>
+        </section>
+
+        <section class="card" aria-labelledby="insights-title">
+          <header class="card-head">
+            <div>
+              <h2 id="insights-title">Değerlendirme</h2>
+              <p>Verinin şu an söyledikleri</p>
+            </div>
+          </header>
+          <ul class="insights" id="insights"></ul>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="weekly-title">
+        <header class="card-head">
+          <div>
+            <h2 id="weekly-title">Haftalık hareket</h2>
+            <p>Pazartesi başlayan haftalar, Türkiye saati · en sağdaki hafta sürüyor</p>
+          </div>
+          <button type="button" class="view-toggle" id="weekly-toggle" aria-pressed="false">Tablo</button>
+        </header>
+        <div class="multiples" id="weekly"></div>
+        <div class="table-wrap" id="weekly-table" hidden></div>
+      </section>
+
+      <section class="card" aria-labelledby="clubs-title">
+        <header class="card-head">
+          <div>
+            <h2 id="clubs-title">Kulüpler</h2>
+            <p>Gerçek bir üyesi olmuş kulüpler, son harekete göre</p>
+          </div>
+        </header>
+        <div class="table-wrap" id="clubs"></div>
+      </section>
+
+      <section class="card" aria-labelledby="sessions-title">
+        <header class="card-head">
+          <div>
+            <h2 id="sessions-title">Son oturumlar</h2>
+            <p>Bu kulüplerde planlanan en yeni 20 oturum</p>
+          </div>
+        </header>
+        <div class="table-wrap" id="sessions"></div>
+      </section>
+    </main>
+
+    <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -53,6 +53,7 @@ kafadar/
 ├── scripts/configure-voice.mjs   # LiveKit anahtarlarını yerel ya da bulut Vault'una yazar
 ├── scripts/publish-update.mjs    # Test sürümüne denetlenmiş uzaktan güncelleme gönderir
 ├── scripts/metrics.mjs           # Doğrulama hunisi ve haftalık hareket raporu (`npm run metrics`)
+├── tools/dashboard/              # Masaüstü ölçüm paneli (`npm run dashboard`): yerel sunucu + tek sayfa
 ├── app.config.js                 # Test sürümü varyantı (APP_VARIANT=preview): ayrı ad ve paket adı
 ├── eas.json                      # EAS profilleri: development, preview (bulut), production
 └── docs/ARCHITECTURE.md
@@ -265,6 +266,11 @@ complete ──complete_onboarding()──▶ (app)
 - **Kim sayılır:** demo hesaplar (`demo.*@kafadar.test`, `supabase/seed.sql`) dışında herkes. Geliştiricinin test hesapları da sayılır.
 - **Odaya giriş:** `join_session` erişim kodunu verirken girişi `session_attendance`'a yazar. Kod LiveKit'e bağlanmadan hemen önce alındığı için bu "girdi" sayılır; odada kalınan süre ölçülmez. Gerekirse LiveKit'in webhook'larıyla (katılımcı girdi / çıktı) eklenir.
 - **Erişim:** fonksiyonlar `private` şemasında, tablo RLS'li ve istemci rollerine kapalı; yalnızca sunucu (CLI) okur. Uygulamada ölçüm ekranı yoktur, bu yüzden uygulama güncellemesi gerekmez.
+- **Masaüstü paneli (`tools/dashboard`):**
+  - **Veri:** Node'un yerleşik HTTP sunucusu yalnızca 127.0.0.1'de çalışır. `private.metrics_dashboard()`'ı (`20261031120000_metrics_dashboard.sql`) Supabase CLI ile tek sorguda okur: huni, haftalar, toplamlar, kulüpler, son oturumlar. Kişi bilgisi dönmez; yalnızca kulüp ve film adları ile sayılar gelir.
+  - **Pencere:** sayfa Edge'in uygulama penceresinde açılır. Pencere 15 saniyede bir sunucuya haber verir; haber kesilince sunucu kapanır.
+  - **Sayfa:** bağımlılık ve derleme adımı yok; grafikler SVG. Kullanıcıdan gelen adlar DOM'a yalnızca `textContent` ile yazılır.
+  - **Renk:** veri rengi tek seri mavisi (`#3987e5`), koyu kart yüzeyinde (`#17161D`) doğrulandı. 8 adımlı huni için sıralı renk rampası denendi; adımlar arasındaki açıklık farkı yetersiz olduğundan bütün çubuklar tek renkte, sıra etiketlerle okunur. Kehribar yalnızca arayüz vurgusu.
 
 ## Ortamlar ve dağıtım
 

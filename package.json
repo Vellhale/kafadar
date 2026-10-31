@@ -74,6 +74,8 @@
     "voice:configure:cloud": "node scripts/configure-voice.mjs --linked",
     "update:preview": "node scripts/publish-update.mjs",
     "metrics": "node scripts/metrics.mjs",
+    "dashboard": "node tools/dashboard/server.mjs",
+    "dashboard:shortcut": "node tools/dashboard/shortcut.mjs",
     "db:push": "supabase db push --linked",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.types.ts && npx --yes oxfmt src/types/database.types.ts",
     "db:types:local": "supabase gen types typescript --local --schema public > src/types/database.types.ts && npx --yes oxfmt src/types/database.types.ts"
