@@ -282,7 +282,7 @@ export type Database = {
         Row: {
           age_verification_method: Database["public"]["Enums"]["age_verification_method"] | null;
           age_verified_at: string | null;
-          avatar_url: string | null;
+          avatar_path: string | null;
           bio: string | null;
           created_at: string;
           display_name: string | null;
@@ -295,7 +295,7 @@ export type Database = {
         Insert: {
           age_verification_method?: Database["public"]["Enums"]["age_verification_method"] | null;
           age_verified_at?: string | null;
-          avatar_url?: string | null;
+          avatar_path?: string | null;
           bio?: string | null;
           created_at?: string;
           display_name?: string | null;
@@ -307,7 +307,7 @@ export type Database = {
         Update: {
           age_verification_method?: Database["public"]["Enums"]["age_verification_method"] | null;
           age_verified_at?: string | null;
-          avatar_url?: string | null;
+          avatar_path?: string | null;
           bio?: string | null;
           created_at?: string;
           display_name?: string | null;
@@ -687,6 +687,7 @@ export type Database = {
       get_similar_people: {
         Args: { p_limit?: number };
         Returns: {
+          avatar_path: string;
           bio: string;
           compatibility: number;
           display_name: string;
@@ -755,6 +756,7 @@ export type Database = {
         Returns: string;
       };
       send_session_notifications: { Args: Record<PropertyKey, never>; Returns: number };
+      set_avatar: { Args: { p_path?: string }; Returns: string };
       submit_age_verification: {
         Args: {
           p_assertion: string;

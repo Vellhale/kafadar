@@ -6,6 +6,7 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import type { ClubMemberPreview } from '@/features/clubs/api';
 import { Poster } from '@/features/taste/components/Poster';
 import { formatTitleDetails } from '@/features/taste/format';
+import { avatarUrl } from '@/lib/avatars';
 import { firstName } from '@/lib/text';
 import { spacing } from '@/theme';
 
@@ -50,6 +51,7 @@ export function SessionFilmRow({ sessionId, film, members }: SessionFilmRowProps
                 people={watched.map((member) => ({
                   id: member.userId,
                   name: firstName(member.displayName, member.username),
+                  uri: avatarUrl(member.avatarPath),
                 }))}
                 size={22}
                 max={5}

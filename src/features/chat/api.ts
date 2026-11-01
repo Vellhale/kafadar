@@ -14,15 +14,16 @@ export type ChatMessage = {
   createdAt: string;
   deletedAt: string | null;
   /** Sorguyla gelen gönderen bilgisi; Realtime satırlarında yoktur, kulüp üye listesinden tamamlanır */
-  sender: { username: string | null; displayName: string | null } | null;
+  sender: { username: string | null; displayName: string | null; avatarPath: string | null } | null;
   /** İyimser gönderim: sunucu henüz onaylamadı */
   pending: boolean;
 };
 
-const MESSAGE_COLUMNS = 'id, club_id, sender_id, kind, body, created_at, deleted_at, sender:profiles(username, display_name)';
+const MESSAGE_COLUMNS =
+  'id, club_id, sender_id, kind, body, created_at, deleted_at, sender:profiles(username, display_name, avatar_path)';
 
 type MessageRow = Pick<Tables<'chat_messages'>, 'id' | 'club_id' | 'sender_id' | 'kind' | 'body' | 'created_at' | 'deleted_at'> & {
-  sender?: { username: string | null; display_name: string | null } | null;
+  sender?: { username: string | null; display_name: string | null; avatar_path: string | null } | null;
 };
 
 function toChatMessage(row: MessageRow): ChatMessage {
@@ -34,7 +35,9 @@ function toChatMessage(row: MessageRow): ChatMessage {
     body: row.body,
     createdAt: row.created_at,
     deletedAt: row.deleted_at,
-    sender: row.sender ? { username: row.sender.username, displayName: row.sender.display_name } : null,
+    sender: row.sender
+      ? { username: row.sender.username, displayName: row.sender.display_name, avatarPath: row.sender.avatar_path }
+      : null,
     pending: false,
   };
 }

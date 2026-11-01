@@ -9,6 +9,8 @@ export type ClubMemberPreview = {
   userId: string;
   username: string | null;
   displayName: string | null;
+  /** Profil fotoğrafının Storage yolu; adrese `avatarUrl` çevirir */
+  avatarPath: string | null;
 };
 
 export type ClubCard = {
@@ -29,7 +31,12 @@ export type ClubCard = {
 type ClubCardRow = Database['public']['CompositeTypes']['club_card'];
 
 const MembersSchema = z.array(
-  z.object({ user_id: z.string(), username: z.string().nullable(), display_name: z.string().nullable() }),
+  z.object({
+    user_id: z.string(),
+    username: z.string().nullable(),
+    display_name: z.string().nullable(),
+    avatar_path: z.string().nullable().optional(),
+  }),
 );
 
 function toClubCard(row: ClubCardRow): ClubCard {
@@ -47,6 +54,7 @@ function toClubCard(row: ClubCardRow): ClubCard {
       userId: member.user_id,
       username: member.username,
       displayName: member.display_name,
+      avatarPath: member.avatar_path ?? null,
     })),
   };
 }

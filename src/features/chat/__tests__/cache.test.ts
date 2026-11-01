@@ -31,7 +31,7 @@ describe('upsertMessage', () => {
   });
 
   it('iyimser mesajı sunucu yanıtıyla değiştirir ve sorgudan gelen gönderen bilgisini korur', () => {
-    const sender = { username: 'ada', displayName: 'Ada' };
+    const sender = { username: 'ada', displayName: 'Ada', avatarPath: null };
     const optimistic = message('c', '2026-10-28T14:20:00.000Z', { pending: true, sender });
     const fromServer = message('c', '2026-10-28T14:19:59.900123+00:00');
 

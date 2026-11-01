@@ -8,6 +8,7 @@ import { ClubListItem } from '@/features/clubs/components/ClubListItem';
 import { useBlockUser, useIsBlocked, useReport, useUnblockUser } from '@/features/moderation/queries';
 import { blockSheet, reportSheet, type SheetContent } from '@/features/moderation/sheets';
 import { compatibilityPercent } from '@/features/taste/compatibility';
+import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
 import { firstName } from '@/lib/text';
 import { colors, radius, spacing } from '@/theme';
@@ -58,7 +59,7 @@ export function PersonScreen({ personId, onOpenClub }: PersonScreenProps) {
   return (
     <Screen scroll edges={['bottom']}>
       <View style={styles.header}>
-        <Avatar name={name} seed={data.id} size={96} ring />
+        <Avatar name={name} seed={data.id} uri={avatarUrl(data.avatarPath)} size={96} ring />
         <View style={styles.names}>
           <AppText variant="title" align="center">
             {name}

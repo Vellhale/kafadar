@@ -2,6 +2,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { AppText, Avatar } from '@/components/ui';
 import { compatibilityPercent } from '@/features/taste/compatibility';
+import { avatarUrl } from '@/lib/avatars';
 import { firstName } from '@/lib/text';
 import { spacing } from '@/theme';
 
@@ -23,7 +24,13 @@ export function PersonBubble({ person, onPress }: PersonBubbleProps) {
       accessibilityRole="button"
       accessibilityLabel={`${name}, %${percent} uyum`}
       style={({ pressed }) => [styles.bubble, pressed && styles.pressed]}>
-      <Avatar name={person.displayName ?? person.username ?? '?'} seed={person.id} size={60} ring />
+      <Avatar
+        name={person.displayName ?? person.username ?? '?'}
+        seed={person.id}
+        uri={avatarUrl(person.avatarPath)}
+        size={60}
+        ring
+      />
       <AppText variant="caption" numberOfLines={1} style={styles.name}>
         {name}
       </AppText>

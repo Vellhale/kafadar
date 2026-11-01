@@ -8,6 +8,8 @@ import type { ChatRow } from '../timeline';
 type MessageBubbleProps = {
   row: Extract<ChatRow, { type: 'message' }>;
   senderName: string;
+  /** Gönderenin profil fotoğrafının adresi */
+  senderAvatar: string | null;
   onLongPress: () => void;
   onPressSender: () => void;
 };
@@ -16,7 +18,7 @@ const BUBBLE_RADIUS = 18;
 const JOINED_RADIUS = 6;
 const AVATAR_SIZE = 28;
 
-export function MessageBubble({ row, senderName, onLongPress, onPressSender }: MessageBubbleProps) {
+export function MessageBubble({ row, senderName, senderAvatar, onLongPress, onPressSender }: MessageBubbleProps) {
   const { message, isMine, startsGroup, endsGroup, time } = row;
   const deleted = message.deletedAt !== null;
 
@@ -49,7 +51,7 @@ export function MessageBubble({ row, senderName, onLongPress, onPressSender }: M
               accessibilityRole="button"
               accessibilityLabel={`${senderName} profili`}
               style={styles.avatar}>
-              <Avatar name={senderName} seed={message.senderId ?? message.id} size={AVATAR_SIZE} />
+              <Avatar name={senderName} seed={message.senderId ?? message.id} uri={senderAvatar} size={AVATAR_SIZE} />
             </Pressable>
           ) : null}
         </View>

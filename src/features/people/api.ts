@@ -6,6 +6,8 @@ export type SimilarPerson = {
   username: string | null;
   displayName: string | null;
   bio: string | null;
+  /** Profil fotoğrafının Storage yolu; adrese `avatarUrl` çevirir */
+  avatarPath: string | null;
   /** −1…1; yalnızca pozitif uyumlu kişiler döner */
   compatibility: number;
 };
@@ -21,6 +23,7 @@ export type PersonProfile = {
   username: string | null;
   displayName: string | null;
   bio: string | null;
+  avatarPath: string | null;
   /** Oturumdaki kullanıcıyla uyum; ortak film azsa null */
   compatibility: number | null;
   clubs: PersonClub[];
@@ -35,13 +38,14 @@ export async function fetchSimilarPeople(): Promise<SimilarPerson[]> {
     username: row.username ?? null,
     displayName: row.display_name ?? null,
     bio: row.bio ?? null,
+    avatarPath: row.avatar_path ?? null,
     compatibility: row.compatibility,
   }));
 }
 
 export async function fetchPerson(personId: string): Promise<PersonProfile | null> {
   const [profile, compatibility, memberships] = await Promise.all([
-    supabase.from('profiles').select('id, username, display_name, bio').eq('id', personId).maybeSingle(),
+    supabase.from('profiles').select('id, username, display_name, bio, avatar_path').eq('id', personId).maybeSingle(),
     supabase.rpc('person_compatibility', { p_user_id: personId }),
     supabase.from('club_members').select('clubs(id, name, status)').eq('user_id', personId).is('left_at', null),
   ]);
@@ -55,6 +59,7 @@ export async function fetchPerson(personId: string): Promise<PersonProfile | nul
     username: profile.data.username,
     displayName: profile.data.display_name,
     bio: profile.data.bio,
+    avatarPath: profile.data.avatar_path,
     compatibility: compatibility.data ?? null,
     // Kapanmış kulüpler RLS ile gizlendiği için gömülü kayıt null gelebilir
     clubs: memberships.data.flatMap((row) => (row.clubs ? [row.clubs] : [])),

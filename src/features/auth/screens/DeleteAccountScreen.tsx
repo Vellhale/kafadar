@@ -16,7 +16,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 // supabase/migrations/*_delete_account.sql ile aynı: silinenler ve kalanlar
 const DELETED: { icon: IconName; text: string }[] = [
-  { icon: 'person-outline', text: 'Profilin ve yaş doğrulama kaydın' },
+  { icon: 'person-outline', text: 'Profilin, profil fotoğrafın ve yaş doğrulama kaydın' },
   { icon: 'star-outline', text: 'Film puanların ve zevk profilin' },
   { icon: 'chatbubbles-outline', text: 'Kulüp üyeliklerin ve mesajların' },
   { icon: 'flag-outline', text: 'Gönderdiğin raporlar ve reklam ödülün' },

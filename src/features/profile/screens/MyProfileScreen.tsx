@@ -9,6 +9,7 @@ import { PremiumProfileCard } from '@/features/premium/components/PremiumProfile
 import { Poster } from '@/features/taste/components/Poster';
 import { formatRating } from '@/features/taste/components/RatingStars';
 import { useMyTopTitles, useRatingCounts } from '@/features/taste/queries';
+import { avatarUrl } from '@/lib/avatars';
 import { colors, radius, spacing } from '@/theme';
 
 import { useMyProfile } from '../queries';
@@ -45,7 +46,7 @@ export function MyProfileScreen({
   return (
     <Screen scroll edges={['top']}>
       <View style={styles.header}>
-        <Avatar name={name} seed={me.id} size={88} ring />
+        <Avatar name={name} seed={me.id} uri={avatarUrl(me.avatar_path)} size={88} ring />
         <View style={styles.names}>
           <AppText variant="title" align="center">
             {name}

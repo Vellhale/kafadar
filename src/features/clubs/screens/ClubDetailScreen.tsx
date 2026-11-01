@@ -9,6 +9,7 @@ import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
 import { ClubUpgradeCard } from '@/features/premium/components/ClubUpgradeCard';
 import { SessionCard } from '@/features/sessions/components/SessionCard';
 import { compatibilityLabel } from '@/features/taste/compatibility';
+import { avatarUrl } from '@/lib/avatars';
 import { isErrorKey, toUserMessage } from '@/lib/errors';
 import { colors, radius, spacing } from '@/theme';
 
@@ -183,7 +184,7 @@ export function ClubDetailScreen({
                 accessibilityRole="button"
                 accessibilityLabel={name}
                 style={({ pressed }) => [styles.memberRow, pressed && styles.pressed]}>
-                <Avatar name={name} seed={member.userId} size={44} />
+                <Avatar name={name} seed={member.userId} uri={avatarUrl(member.avatarPath)} size={44} />
                 <View style={styles.memberText}>
                   <AppText variant="bodyStrong" numberOfLines={1}>
                     {name}

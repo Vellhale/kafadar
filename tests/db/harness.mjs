@@ -4,7 +4,8 @@
 // Taklit edilenler: anon / authenticated / service_role rolleri, auth şeması ve
 // auth.uid(), Supabase'in public şemasına verdiği varsayılan geniş yetkiler
 // (migration'lar bunları geri almalı), supabase_realtime yayını, extensions
-// şemasındaki pgcrypto ve Vault'un çözülmüş anahtar görünümü.
+// şemasındaki pgcrypto, Vault'un çözülmüş anahtar görünümü ve Storage'ın kova /
+// nesne kayıtları (dosyaların kendisi değil; RLS politikaları denenebilsin diye).
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,6 +53,31 @@ const SUPABASE_SHIM = `
     )::uuid
   $$;
   grant execute on function auth.uid() to anon, authenticated, service_role;
+
+  -- Supabase Storage: kova ve nesne kayıtları (dosyaların kendisi yok), RLS ve klasör yardımcısı
+  create schema storage;
+  grant usage on schema storage to anon, authenticated, service_role;
+  create table storage.buckets (
+    id text primary key,
+    name text not null,
+    public boolean default false,
+    file_size_limit bigint,
+    allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text not null,
+    owner uuid default auth.uid(),
+    created_at timestamptz default now(),
+    unique (bucket_id, name)
+  );
+  alter table storage.objects enable row level security;
+  grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
+  create function storage.foldername(name text) returns text[] language sql immutable as $$
+    select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
+  $$;
+  grant execute on function storage.foldername(text) to anon, authenticated, service_role;
 
   create publication supabase_realtime;
 

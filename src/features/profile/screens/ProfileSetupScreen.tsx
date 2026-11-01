@@ -6,6 +6,7 @@ import { toUserMessage } from '@/lib/errors';
 import { fieldErrors } from '@/lib/validation';
 import { spacing } from '@/theme';
 
+import { AvatarEditor } from '../components/AvatarEditor';
 import { useMyProfile, useUpdateProfile } from '../queries';
 import { profileFormSchema, type ProfileFormValues } from '../schema';
 
@@ -60,6 +61,8 @@ export function ProfileSetupScreen({
           <AppText tone="muted">{heading.subtitle}</AppText>
         </View>
       ) : null}
+
+      <AvatarEditor name={values.displayName || values.username || 'Kafadar'} />
 
       <TextField
         label="Görünen ad"

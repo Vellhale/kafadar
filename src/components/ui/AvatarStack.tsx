@@ -6,7 +6,8 @@ import { AppText } from './AppText';
 import { Avatar } from './Avatar';
 
 type AvatarStackProps = {
-  people: { id: string; name: string }[];
+  /** `uri`: profil fotoğrafının adresi */
+  people: { id: string; name: string; uri?: string | null }[];
   size?: number;
   max?: number;
 };
@@ -22,7 +23,7 @@ export function AvatarStack({ people, size = 28, max = 4 }: AvatarStackProps) {
         <View
           key={person.id}
           style={[styles.item, { borderRadius: size, marginLeft: index === 0 ? 0 : overlap, zIndex: shown.length - index }]}>
-          <Avatar name={person.name} seed={person.id} size={size} />
+          <Avatar name={person.name} seed={person.id} uri={person.uri} size={size} />
         </View>
       ))}
       {hidden > 0 ? (

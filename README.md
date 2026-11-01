@@ -57,7 +57,7 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
 | `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, başlık eşleştirme, premium fiyat ve abonelik hesapları, tarih ve metin yardımcıları) |
-| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, geri bildirim, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, geri bildirim, profil fotoğrafı, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
 | `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
@@ -72,7 +72,7 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 ## Hesap işlemlerini denemek (yerel)
 
 - **Şifremi unuttum:** giriş ekranındaki bağlantı e-postana 6 haneli bir kod gönderir. Yerelde e-postalar gerçekten gönderilmez; http://127.0.0.1:54324 adresindeki test posta kutusunda (Mailpit) görünür. Kodu ve yeni şifreni yazınca uygulamaya girmiş olursun.
-- **Hesabı sil:** Profil sekmesinin en altında. Şifreni yeniden girersin; hesabın ve verilerin kalıcı olarak silinir, uygulama karşılama ekranına döner.
+- **Hesabı sil:** Profil sekmesinin en altında. Şifreni yeniden girersin; hesabın, profil fotoğrafın ve verilerin kalıcı olarak silinir, uygulama karşılama ekranına döner.
 
 ## Onboarding'i denemek
 
@@ -81,6 +81,12 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 - **Netflix:** netflix.com → Hesap → Profil → İzleme etkinliği → *Tümünü indir* → `NetflixViewingHistory.csv`.
 - CSV dosyasını telefona e-posta veya bulut sürücüsüyle aktarabilirsin; emülatöre sürükleyip bırakmak da olur.
 - **Manuel:** 48 başlıklık havuzdan en az 10 tanesini puanla. Yıldızlara dokun ya da parmağını sürükle; yıldızın sol yarısı yarım puan verir.
+
+## Profil fotoğrafını denemek
+
+- **Profil → Profili düzenle → Fotoğraf ekle.** Galeriden seçtiğin fotoğrafı kareye kırparsın; fotoğraf hemen yüklenir ve kulüplerde, sohbette, sesli odada görünür. "Kaldır" fotoğrafı siler.
+- Yerelde yüklenen dosyalar Supabase Studio'da (http://127.0.0.1:54323) **Storage → avatars** altında görünür.
+- Fotoğraf seçme yerel kod istediği için bu özellik **1.2.0** sürümüyle geldi. Telefonda denemek için yeni geliştirme sürümünü, test edenler için yeni Kafadar Test APK'sını kur; eski APK'lar 1.2.0 güncellemelerini almaz.
 
 ## Kulüpleri denemek (yerel)
 

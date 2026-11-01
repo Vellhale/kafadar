@@ -34,6 +34,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_PUSH_TOKEN: 'Bu telefon bildirimlere kaydedilemedi.',
   INVALID_FEEDBACK: 'Geri bildirim 3 ile 1000 karakter arasında olmalı.',
   FEEDBACK_RATE_LIMITED: 'Kısa sürede çok fazla geri bildirim gönderdin; biraz sonra tekrar dene.',
+  INVALID_AVATAR: 'Fotoğraf yüklenemedi, tekrar dene.',
   // Supabase Auth hata kodları
   invalid_credentials: 'E-posta veya şifre hatalı.',
   user_already_exists: 'Bu e-postayla kayıtlı bir hesap zaten var.',

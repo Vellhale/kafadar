@@ -9,6 +9,7 @@ import { ClubCover } from '@/features/clubs/components/ClubCover';
 import { useClub } from '@/features/clubs/queries';
 import { useBlockUser, useReport } from '@/features/moderation/queries';
 import { blockSheet, reportSheet, type SheetContent } from '@/features/moderation/sheets';
+import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
 import { firstName } from '@/lib/text';
 import { colors, radius, spacing } from '@/theme';
@@ -82,6 +83,11 @@ export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenP
   const nameOf = (message: ChatMessage) => {
     const member = message.senderId ? members.get(message.senderId) : undefined;
     return message.sender?.displayName ?? member?.displayName ?? message.sender?.username ?? member?.username ?? 'Kafadar';
+  };
+  // Fotoğraf değişince eskisi silinir: üyelerinki güncel kulüp bilgisinden, ayrılanlarınki mesajın profilinden gelir
+  const avatarOf = (message: ChatMessage) => {
+    const member = message.senderId ? members.get(message.senderId) : undefined;
+    return avatarUrl(member ? member.avatarPath : message.sender?.avatarPath);
   };
 
   const otherNames = data.members
@@ -213,6 +219,7 @@ export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenP
                   <MessageBubble
                     row={item}
                     senderName={nameOf(item.message)}
+                    senderAvatar={avatarOf(item.message)}
                     onLongPress={() => setSheet({ step: 'actions', message: item.message })}
                     onPressSender={() => openSender(item.message)}
                   />

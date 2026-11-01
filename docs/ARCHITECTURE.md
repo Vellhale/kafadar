@@ -10,11 +10,12 @@ Bu belge Faz 1 (geliştirme / doğrulama prototipi) için kurulan yapıyı ve pr
 | Navigasyon | Expo Router (dosya tabanlı, tipli rotalar) | Oturum/onboarding yönlendirmesi `Stack.Protected` ile |
 | Sunucu durumu | TanStack Query v5 | Önbellek, optimistik puanlama |
 | Doğrulama | Zod 4 | Formlar ve RPC yanıtları |
-| Backend | Supabase: Auth, Postgres 17, RLS, Realtime, pgvector | İş kuralları veritabanında da uygulanır |
+| Backend | Supabase: Auth, Postgres 17, RLS, Realtime, Storage, pgvector | İş kuralları veritabanında da uygulanır |
 | Sesli oturum | LiveKit (açık kaynak) | Önce LiveKit Cloud'un ücretsiz planı, büyüyünce kendi sunucumuz; erişim kodu veritabanında imzalanır, istemci SDK'sı development build ister |
 | Derleme | EAS Build | `development`: Metro'ya bağlanan geliştirme sürümü; `preview`: bulut projesine bağlı "Kafadar Test" APK'sı (bkz. [Ortamlar ve dağıtım](#ortamlar-ve-dağıtım)) |
 | Uzaktan güncelleme | EAS Update | Test sürümü `preview` kanalını izler; JavaScript değişiklikleri yeni APK olmadan gider |
 | Bildirim | expo-notifications · Expo push servisi (FCM V1) | Sunucu `pg_cron` + `pg_net` ile gönderir (bkz. [Oturum bildirimleri](#oturum-bildirimleri)) |
+| Profil fotoğrafı | Supabase Storage · expo-image-picker · expo-image-manipulator · expo-image | Telefonda kareye kırpılıp 512 px JPEG'e küçültülür (bkz. [Profil fotoğrafı](#profil-fotoğrafı)) |
 
 ## Klasör yapısı
 
@@ -29,7 +30,7 @@ kafadar/
 │   ├── features/                 # Özellik modülleri — iş mantığı burada yaşar
 │   │   ├── auth/                 # Oturum bağlamı, giriş / kayıt, şifre sıfırlama, hesap silme
 │   │   ├── age-verification/     # Sağlayıcı arayüzü + e-Devlet mock'u
-│   │   ├── profile/              # Profil sorguları, form şeması, profil sekmesi
+│   │   ├── profile/              # Profil sorguları, form şeması, profil sekmesi, profil fotoğrafı
 │   │   ├── taste/                # Zevk profili: CSV içe aktarma, manuel puanlama, uyum yüzdesi
 │   │   ├── onboarding/           # Adım çözümleyici, ilerleme başlığı, tamamlama
 │   │   ├── discover/             # Keşfet akışı: sana benzeyen kafadarlar + önerilen kulüpler
@@ -43,14 +44,14 @@ kafadar/
 │   │   ├── moderation/           # Raporla / engelle (Faz 1: yalnızca kayıt)
 │   │   └── people/               # Benzer kişiler ve herkese açık kişi sayfası
 │   ├── components/ui/            # Tasarım sistemi: ActionSheet, AppText, Avatar, Button, Chip, Screen, TextField…
-│   ├── lib/                      # Altyapı: supabase istemcisi, env doğrulama, query client, hata çevirisi
+│   ├── lib/                      # Altyapı: supabase istemcisi, env doğrulama, query client, hata çevirisi, fotoğraf adresleri
 │   ├── theme/                    # Renk, boşluk, tipografi belirteçleri (tek koyu tema)
 │   └── types/database.types.ts   # Şemadan üretilen tipler (`npm run db:types`)
 ├── supabase/
 │   ├── config.toml
 │   ├── migrations/               # Şema + referans veri; her değişiklik yeni bir dosya
 │   └── seed.sql                  # Demo: 15 kullanıcı ve 5 kulüp (yerelde db:seed:local, bulutta --include-seed)
-├── tests/db/                     # Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, reklam ödülü ve hesap silme testleri (PGlite + node:test) — `npm run db:test`
+├── tests/db/                     # Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, profil fotoğrafı, reklam ödülü ve hesap silme testleri (PGlite + node:test) — `npm run db:test`
 ├── scripts/configure-voice.mjs   # LiveKit anahtarlarını yerel ya da bulut Vault'una yazar
 ├── scripts/publish-update.mjs    # Test sürümüne denetlenmiş uzaktan güncelleme gönderir
 ├── scripts/metrics.mjs           # Doğrulama hunisi ve haftalık hareket raporu (`npm run metrics`)
@@ -98,7 +99,7 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 
 | Tablo | Karşılığı | Notlar |
 |---|---|---|
-| `profiles` | Kullanıcılar | `auth.users` kaydında tetikleyiciyle açılır. Yaş için yalnızca `age_verified_at` + yöntem tutulur; doğum tarihi/TCKN saklanmaz. |
+| `profiles` | Kullanıcılar | `auth.users` kaydında tetikleyiciyle açılır. Yaş için yalnızca `age_verified_at` + yöntem tutulur; doğum tarihi/TCKN saklanmaz. `avatar_path`: Storage'daki profil fotoğrafının yolu (`<kullanıcı>/<ad>.jpg`), yalnızca `set_avatar` yazar (bkz. [Profil fotoğrafı](#profil-fotoğrafı)). |
 | `titles` | Film/dizi kataloğu | `search_keys`: başlık, orijinal ad ve alternatif adların normalize hali (CSV eşleştirmesi). `onboarding_rank`: manuel puanlama havuzu (48 başlık). |
 | `ratings` | Beğeniler / film puanları | 0,5–5 yarım yıldız. `rating = null` → "izlendi" (Netflix). Kaynak: `manual` / `letterboxd` / `netflix`. |
 | `taste_vectors` | Uyum girdisi | Taban çizgisinden sapma vektörü + HNSW kosinüs indeksi. Puan eklenince, değişince ya da silinince tetikleyiciyle yenilenir. İstemci erişemez. |
@@ -115,13 +116,14 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 ### Güvenlik modeli
 
 - Tüm tablolarda RLS açık; `anon` rolü hiçbir tabloya erişemez.
-- **Kolon yetkileri:** istemci `profiles` içinde yalnızca `username`, `display_name`, `bio`, `avatar_url` alanlarını güncelleyebilir. `age_verified_at` ve `onboarding_completed_at` yalnızca RPC'lerle değişir.
-- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock); hesap için `delete_my_account`; bildirimler için `register_push_token`, `unregister_push_token` (gönderen `send_session_notifications`'ı yalnızca `pg_cron` çalıştırır); geri bildirim için `send_feedback`. Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
+- **Kolon yetkileri:** istemci `profiles` içinde yalnızca `username`, `display_name`, `bio` alanlarını güncelleyebilir. `age_verified_at`, `onboarding_completed_at` ve `avatar_path` yalnızca RPC'lerle değişir.
+- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock); hesap için `delete_my_account`; bildirimler için `register_push_token`, `unregister_push_token` (gönderen `send_session_notifications`'ı yalnızca `pg_cron` çalıştırır); geri bildirim için `send_feedback`; profil fotoğrafı için `set_avatar`. Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
 - **Görünürlük:** Keşfet akışı için onboarding'i bitmiş profiller, arşivlenmemiş kulüpler ve aktif üyelikler oturum açmış herkese görünür. Puanlar ve zevk vektörleri yalnızca sahibine açıktır; kullanıcı başkalarının puanını değil, yalnızca kendisiyle olan uyumu RPC'lerden alır. Kulüp sohbetini yalnızca aktif üyeler okur ve yazar. Oturumun filmini kimin izlediği (puanı değil) kulüp üyelerine görünür.
 - RLS yardımcı fonksiyonları API'ye kapalı `private` şemasındadır.
+- **Storage:** `avatars` kovası herkese açıktır (fotoğraf adresiyle okunur) ve yalnızca 1 MB'a kadar JPEG kabul eder. Herkes yalnızca kendi klasörüne (`<kullanıcı kimliği>/`) yükler, kendi dosyalarını listeler ve siler.
 - Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır. Kullanıcı hesabını uygulamadan şifresiyle siler (bkz. [Hesap işlemleri](#hesap-işlemleri)).
 
-Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, bildirimler, ölçüm, geri bildirim, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
+Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, bildirimler, ölçüm, geri bildirim, profil fotoğrafı, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini, realtime yayınını ve Storage tablolarını (`storage.buckets`, `storage.objects`, `storage.foldername`) PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder. Storage'ın yalnızca tabloları ve kuralları vardır, dosya yükleme API'si yoktur; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
 
 ## Uyum ve öneriler
 
@@ -254,11 +256,21 @@ complete ──complete_onboarding()──▶ (app)
 - Kök yönlendirici (`src/app/_layout.tsx`) üç korumalı grup kullanır; `onboarding_completed_at` dolunca kullanıcı kendiliğinden ana ekrana geçer.
 - CSV dosyası cihazda ayrıştırılır; sunucuya yalnızca başlık, yıl, puan ve izleme tarihi 500'lük parçalar halinde gider. Sunucu başlıkları katalogla eşleştirir (Türkçe karakter ve aksan duyarsız, yıl ±1), bulamadıklarını kataloğa ekler; puansız kayıt mevcut bir puanı ezmez.
 
+## Profil fotoğrafı
+
+- **Yükleme:** Profil düzenleme ekranında ve onboarding'in profil adımında "Fotoğraf ekle". Galeriden seçilen fotoğraf Android'in kırpma ekranında kareye kırpılır (web'de ortadan kırpılır), 512 × 512 px JPEG'e küçültülür (`features/profile/avatarImage.ts`) ve Storage'daki `avatars` kovasına, kişinin klasörüne benzersiz bir adla yüklenir (`<kullanıcı kimliği>/<zaman>.jpg`). Fotoğraf seçilince hemen yüklenir; formun Kaydet'ini beklemez.
+- **Profile işleme:** `set_avatar(p_path)` yalnızca kişinin kendi klasöründe gerçekten yüklenmiş bir dosyayı kabul eder ve önceki yolu döner; istemci eski dosyayı siler. Parametresiz çağrı fotoğrafı kaldırır. `avatar_path` istemciye kapalı olduğu için profile başkasının fotoğrafı ya da dış bir adres yazılamaz (`20261101140000_avatars.sql`).
+- **Gösterim:** Veritabanı yalnızca dosyanın yolunu tutar; tam adresi istemci kurar (`src/lib/avatars.ts`), böylece aynı değer yerelde ve bulutta çalışır. `Avatar` fotoğrafı baş harflerin üstüne çizer: fotoğraf yoksa ya da yüklenemezse baş harfler görünür. Fotoğraf profilde, Keşfet'te, kulüp kartlarında ve sayfasında, sohbette, kişi sayfasında, oturumun filminde ve sesli odada görünür. Kulüp üyeleri (`get_club` vb.) ve benzer kişiler (`get_similar_people`) fotoğraf yoluyla döner. Sohbette üyelerin fotoğrafı güncel kulüp bilgisinden, kulüpten ayrılanlarınki mesajla gelen profilden alınır.
+- **Önbellek:** Her fotoğraf yeni bir adla yüklendiği için değişince adresi de değişir; `expo-image` eski fotoğrafı önbellekten göstermez.
+- **Hesap silme:** Supabase, Storage dosyalarının SQL ile silinmesini engeller. Bu yüzden istemci, hesap silindikten hemen sonra, oturum kodu hâlâ geçerliyken kişinin klasörünü boşaltır.
+- **Yerel modül:** `expo-image-picker` ve `expo-image-manipulator` yerel kod içerdiği için uygulama 1.2.0 sürümüne geçti; fotoğraf özelliği yeni APK'larla gelir. Kamera izni istenmez (`cameraPermission: false`).
+- **Denetim:** Fotoğraflar Faz 1'de otomatik denetlenmez; raporla / engelle yeterlidir (bkz. [Faz 1 / Faz 2 sınırı](#faz-1--faz-2-sınırı)).
+
 ## Hesap işlemleri
 
 - **Şifre sıfırlama (kodla):** giriş ekranındaki "Şifremi unuttum" `resetPasswordForEmail` ile e-postaya 6 haneli kod gönderir (şablon `supabase/templates/recovery.html`, `otp_length` ↔ `RECOVERY_CODE_LENGTH`). Kod `verifyOtp({ type: 'recovery' })` ile doğrulanır, yeni şifre `updateUser` ile kaydedilir. Bağlantı yerine kod kullanılır: derin bağlantı gerekmez, yerel Supabase'in `127.0.0.1` adresli bağlantıları telefonda açılmaz sorunu da olmaz. Kayıtlı olmayan adres için de hata verilmez; hangi adreslerin kayıtlı olduğu anlaşılmaz.
 - **Kurtarma oturumu:** kod doğrulanınca Supabase oturum açar ve `PASSWORD_RECOVERY` olayını yayar. `AuthProvider.passwordRecovery` bu durumda kullanıcıyı yeni şifre kaydedilene (`USER_UPDATED`) kadar giriş ekranlarında tutar (`src/app/_layout.tsx`). Yeni şifre reddedilirse kod yeniden istenmez, yalnızca şifre tekrar denenir; "Vazgeç" kurtarma oturumunu kapatır.
-- **Hesap silme:** Profil sekmesinin altındaki "Hesabı sil". Şifre yeniden istenir ve sunucuda doğrulanır: `delete_my_account(p_password)` şifreyi `auth.users`'taki bcrypt özetiyle karşılaştırır, sonra kullanıcıyı siler (`20261029171500_delete_account.sql`). Böylece çalınmış bir oturumla hesap silinemez. Geri kalanını yabancı anahtarlar yapar: profil, puanlar, üyelikler, mesajlar, kendi raporları, geri bildirimleri ve reklam ödülü silinir; hakkındaki raporlar anonim kalır; kurduğu kulüpler ve planladığı oturumlar sürer, tek üyesi olduğu kulüp kapanır. İstemci bu cihazdaki simüle premium kayıtlarını ve yerel oturumu da temizler.
+- **Hesap silme:** Profil sekmesinin altındaki "Hesabı sil". Şifre yeniden istenir ve sunucuda doğrulanır: `delete_my_account(p_password)` şifreyi `auth.users`'taki bcrypt özetiyle karşılaştırır, sonra kullanıcıyı siler (`20261029171500_delete_account.sql`). Böylece çalınmış bir oturumla hesap silinemez. Geri kalanını yabancı anahtarlar yapar: profil, puanlar, üyelikler, mesajlar, kendi raporları, geri bildirimleri ve reklam ödülü silinir; hakkındaki raporlar anonim kalır; kurduğu kulüpler ve planladığı oturumlar sürer, tek üyesi olduğu kulüp kapanır. İstemci Storage'daki profil fotoğraflarını, bu cihazdaki simüle premium kayıtlarını ve yerel oturumu da temizler.
 - **Bulut:** Supabase'in yerleşik e-postası yalnızca proje ekibinin adreslerine ve saatte birkaç e-posta gönderir. Ekip dışındaki bir adres için Auth `email_address_not_authorized` döner ve uygulama bunu açıklayan bir mesaj gösterir. Yeni ücretsiz projelerde e-posta şablonu, kendi SMTP sağlayıcısı (Auth → SMTP Settings) bağlanmadan düzenlenemiyor. SMTP bağlanınca `recovery.html`, Authentication → Email Templates → Reset Password'a yazılır.
 
 ## Doğrulama ölçümü
@@ -287,7 +299,7 @@ complete ──complete_onboarding()──▶ (app)
 - **Varyant:** `app.config.js`, `APP_VARIANT=preview` olunca `app.json`'daki adı, paket adını ve bağlantı şemasını değiştirir. İki sürüm aynı telefona yan yana kurulur ve ayrı imza anahtarlarıyla imzalanır. APK küçük kalsın diye test sürümü yalnızca `armeabi-v7a` ve `arm64-v8a` için, geliştirme sürümü yalnızca `arm64-v8a` için derlenir.
 - **Uzaktan güncelleme (EAS Update):**
   - `npm run update:preview`, paketi `preview` profilinin değerleriyle ve yerel `.env` yüklenmeden üretir, içinde bulut adresi olduğunu denetler, sonra `preview` kanalına yayınlar (`scripts/publish-update.mjs`). Bunun nedeni, `eas update`'in derleme profilinin `env` alanını okumaması.
-  - `runtimeVersion` politikası `appVersion`: yeni bir yerel paket eklenince `app.json`'daki `version` artırılır ve yeni APK derlenir. Böylece güncelleme, içinde gereken yerel kod olmayan eski APK'lara gitmez.
+  - `runtimeVersion` politikası `appVersion`: yeni bir yerel paket eklenince `app.json`'daki `version` artırılır ve yeni APK derlenir. Böylece güncelleme, içinde gereken yerel kod olmayan eski APK'lara gitmez. 1.1.0 bildirimler ve uzaktan güncellemeyle, 1.2.0 profil fotoğrafıyla geldi.
   - Uygulama öne gelince de en fazla 15 dakikada bir güncellemeye bakar ve inen güncelleme için yeniden başlatmayı sorar (`features/app-update`); sesli odada sormaz.
 - **Bulut projesi:** Supabase, Frankfurt (eu-central-1), Postgres 17. Şema yalnızca migration'lardan kurulur (`npm run db:push`); Dashboard'dan elle şema değişikliği yapılmaz. Faz 1 testleri için demo verisi de yüklüdür; gerçek kullanıcılardan önce silinir (bkz. [Bakım ve demo](#bakım-ve-demo)).
 - **Anahtarlar:** istemciye yalnızca publishable anahtar girer. Yetkiyi RLS ve RPC'ler sınırladığı için `eas.json`'da durması güvenlidir; `service_role` / secret anahtar hiçbir dosyaya yazılmaz. LiveKit anahtarları Vault'tadır.
@@ -301,6 +313,6 @@ complete ──complete_onboarding()──▶ (app)
 | Yaş doğrulama (e-Devlet) | `createMockEDevletProvider()` ~1,2 sn sonra `isOver18: true` döner. Ekran "Simülasyon · Faz 1" rozetiyle "18 yaşından büyüğüm" butonu gösterir. Sunucu yalnızca `edevlet_mock` yöntemini kabul eder. | `src/features/age-verification/provider.ts` (tek satır). `submit_age_verification` kaldırılıp e-Devlet yanıtını sunucuda doğrulayan bir Edge Function eklenir. |
 | Ödeme (iyzico / Google Play) | `createMockPaymentProvider()` ödeme almadan ~1,2 sn sonra "tamamlandı" döner; kart bilgisi istenmez, ekranlar "Simülasyon · Faz 1" notunu taşır. Satın almalar yalnızca cihazda saklanır ve ayrıcalık açmaz; özel kulüpler örnektir. | `src/features/premium/provider.ts` (tek satır): abonelikler Google Play Billing, kartla ödemeler iyzico. Makbuz sunucuda doğrulanıp yetki (entitlement) tablosuna yazılır; `private.max_active_clubs()` Plus / VIP'i de sayar, premium kulüpte oturum 90 dakikaya çıkar. `storage.ts` kalkar. |
 | Ödüllü reklam (AdMob) | 15 saniyelik simüle reklam; `claim_ad_reward()` reklamın izlendiğini doğrulamadan ödülü `ad_mock` kaynağıyla yazar. | AdMob ödüllü reklamı (`react-native-google-mobile-ads`, yeni geliştirme sürümü derlemesi ister) ve sunucu taraflı doğrulama (SSV): imzalı geri çağrıyı doğrulayan bir Edge Function ödülü `admob` kaynağıyla yazar, `claim_ad_reward` kaldırılır. |
-| Moderasyon | Sohbette mesaja basılı tutunca ve kişi sayfasında tek dokunuşla raporla / engelle. Raporlar yalnızca kayda geçer; engel, o kişinin mesajlarını gizler ve aynı kulübe katılmayı engeller. | Metin sınıflandırma, inceleme paneli; rapor anında mesaj metninin kopyalanması (gönderen sonradan silse de kanıt kalsın) |
+| Moderasyon | Sohbette mesaja basılı tutunca ve kişi sayfasında tek dokunuşla raporla / engelle. Raporlar yalnızca kayda geçer; engel, o kişinin mesajlarını gizler ve aynı kulübe katılmayı engeller. | Metin ve profil fotoğrafı sınıflandırma, inceleme paneli; rapor anında mesaj metninin kopyalanması (gönderen sonradan silse de kanıt kalsın) |
 
 Reddedilme (18 yaş altı) ekranını denemek için `provider.ts` içinde `createMockEDevletProvider({ outcome: 'minor' })` kullanın.

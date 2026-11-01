@@ -27,11 +27,13 @@ registerGlobals();
 
 type VoiceRoomProps = {
   access: VoiceAccess;
+  /** Kulüp üyelerinin profil fotoğrafları, kullanıcı kimliğine göre (katılımcının kimliği de odur) */
+  avatars: Record<string, string | null>;
   onLeave: () => void;
   onEnded: () => void;
 };
 
-export default function VoiceRoom({ access, onLeave, onEnded }: VoiceRoomProps) {
+export default function VoiceRoom({ access, avatars, onLeave, onEnded }: VoiceRoomProps) {
   const [ready, setReady] = useState(false);
   const [micAllowed, setMicAllowed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,20 +85,28 @@ export default function VoiceRoom({ access, onLeave, onEnded }: VoiceRoomProps) 
       video={false}
       onError={() => setError('Sesli odaya bağlanırken bir sorun oldu.')}
       onMediaDeviceFailure={() => setError('Mikrofona erişilemedi; yalnızca dinliyorsun.')}>
-      <RoomView access={access} micAllowed={micAllowed} error={error} onLeave={onLeave} onEnded={onEnded} />
+      <RoomView
+        access={access}
+        avatars={avatars}
+        micAllowed={micAllowed}
+        error={error}
+        onLeave={onLeave}
+        onEnded={onEnded}
+      />
     </LiveKitRoom>
   );
 }
 
 type RoomViewProps = {
   access: VoiceAccess;
+  avatars: Record<string, string | null>;
   micAllowed: boolean;
   error: string | null;
   onLeave: () => void;
   onEnded: () => void;
 };
 
-function RoomView({ access, micAllowed, error, onLeave, onEnded }: RoomViewProps) {
+function RoomView({ access, avatars, micAllowed, error, onLeave, onEnded }: RoomViewProps) {
   const now = useNow(1000);
   const connection = useConnectionState();
   const participants = useParticipants();
@@ -125,6 +135,7 @@ function RoomView({ access, micAllowed, error, onLeave, onEnded }: RoomViewProps
           <ParticipantTile
             key={participant.identity}
             participant={participant}
+            avatar={avatars[participant.identity] ?? null}
             isLocal={participant.identity === localParticipant.identity}
           />
         ))}
@@ -166,7 +177,13 @@ function RoomView({ access, micAllowed, error, onLeave, onEnded }: RoomViewProps
   );
 }
 
-function ParticipantTile({ participant, isLocal }: { participant: Participant; isLocal: boolean }) {
+type ParticipantTileProps = {
+  participant: Participant;
+  avatar: string | null;
+  isLocal: boolean;
+};
+
+function ParticipantTile({ participant, avatar, isLocal }: ParticipantTileProps) {
   const speaking = useIsSpeaking(participant);
   const name = participant.name || 'Kafadar';
   const label = firstName(name, null);
@@ -174,7 +191,7 @@ function ParticipantTile({ participant, isLocal }: { participant: Participant; i
   return (
     <View style={styles.tile}>
       <View style={[styles.ring, speaking && styles.ringSpeaking]}>
-        <Avatar name={name} seed={participant.identity} size={76} />
+        <Avatar name={name} seed={participant.identity} uri={avatar} size={76} />
         {participant.isMicrophoneEnabled ? null : (
           <View style={styles.mutedBadge}>
             <Ionicons name="mic-off" size={14} color={colors.text} />

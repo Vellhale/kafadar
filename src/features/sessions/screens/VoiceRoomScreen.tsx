@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components/ui';
 import { useClub } from '@/features/clubs/queries';
+import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
 import { colors, spacing } from '@/theme';
 
@@ -29,6 +30,9 @@ export function VoiceRoomScreen({ clubId, sessionId, onLeave }: VoiceRoomScreenP
   const access = useVoiceAccess(sessionId, { enabled: VOICE_SUPPORTED });
   const [ended, setEnded] = useState(false);
   const film = upcoming.data?.id === sessionId ? upcoming.data.film : null;
+  const avatars = Object.fromEntries(
+    (club.data?.members ?? []).map((member) => [member.userId, avatarUrl(member.avatarPath)]),
+  );
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
@@ -71,7 +75,7 @@ export function VoiceRoomScreen({ clubId, sessionId, onLeave }: VoiceRoomScreenP
         />
       ) : (
         <Suspense fallback={<Loading label="Ses hazırlanıyor…" />}>
-          <VoiceRoom access={access.data} onLeave={onLeave} onEnded={() => setEnded(true)} />
+          <VoiceRoom access={access.data} avatars={avatars} onLeave={onLeave} onEnded={() => setEnded(true)} />
         </Suspense>
       )}
     </SafeAreaView>

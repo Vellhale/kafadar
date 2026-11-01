@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, AvatarStack, Button, Chip } from '@/components/ui';
+import { avatarUrl } from '@/lib/avatars';
 import { compatibilityLabel } from '@/features/taste/compatibility';
 import { colors, radius, spacing } from '@/theme';
 
@@ -56,6 +57,7 @@ export function ClubFeedCard({ club, onPress, onJoin, joining = false }: ClubFee
           people={club.members.map((member) => ({
             id: member.userId,
             name: member.displayName ?? member.username ?? '?',
+            uri: avatarUrl(member.avatarPath),
           }))}
         />
         <AppText variant="caption" tone="muted" style={styles.count}>

@@ -11,6 +11,7 @@ import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
 import { PrivateClubCard } from '@/features/premium/components/PrivateClubCard';
 import { useEntitlements } from '@/features/premium/queries';
 import { useMyProfile } from '@/features/profile/queries';
+import { avatarUrl } from '@/lib/avatars';
 import { isErrorKey, toUserMessage } from '@/lib/errors';
 import { colors, radius, spacing } from '@/theme';
 
@@ -63,7 +64,7 @@ export function DiscoverScreen({
           </AppText>
           {me ? (
             <Pressable onPress={onOpenProfile} accessibilityRole="button" accessibilityLabel="Profilim">
-              <Avatar name={me.display_name ?? me.username ?? '?'} seed={me.id} size={36} />
+              <Avatar name={me.display_name ?? me.username ?? '?'} seed={me.id} uri={avatarUrl(me.avatar_path)} size={36} />
             </Pressable>
           ) : null}
         </View>
