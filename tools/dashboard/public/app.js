@@ -253,7 +253,7 @@ function renderFunnel(funnel) {
 
 // ---------------------------------------------------------------- değerlendirme
 
-function renderInsights({ funnel, weeks, totals, clubs }) {
+function renderInsights({ funnel, weeks, totals, clubs, feedback_counts: feedback }) {
   const items = [];
   const add = (icon, text) => items.push(el('li', {}, el('span', { class: 'insight-icon', 'aria-hidden': 'true', text: icon }), el('span', { text })));
 
@@ -295,6 +295,14 @@ function renderInsights({ funnel, weeks, totals, clubs }) {
   const activeClubs = clubs.filter((club) => club.status === 'active').length;
   if (clubs.length > 0) {
     add('▣', `Gerçek üyesi olan ${NUMBER.format(clubs.length)} kulübün ${NUMBER.format(activeClubs)} tanesi aktif (4+ üye).`);
+  }
+
+  const feedbackTotal = feedback ? feedback.bug + feedback.idea + feedback.other : 0;
+  if (feedbackTotal > 0) {
+    add(
+      '✉',
+      `${NUMBER.format(feedbackTotal)} geri bildirim geldi: ${NUMBER.format(feedback.bug)} hata, ${NUMBER.format(feedback.idea)} öneri. Ayrıntılar aşağıda.`,
+    );
   }
 
   byId('insights').replaceChildren(...items);
@@ -480,6 +488,38 @@ function renderSessions(sessions) {
   );
 }
 
+// ---------------------------------------------------------------- geri bildirimler
+
+const FEEDBACK_CATEGORY = {
+  bug: { label: 'Hata', tone: 'warning' },
+  idea: { label: 'Öneri', tone: 'info' },
+  other: { label: 'Diğer', tone: '' },
+};
+const PLATFORM_LABEL = { android: 'Android', ios: 'iOS', web: 'Web' };
+
+// Bulut henüz güncellenmediyse (eski metrics_dashboard) alanlar gelmez: bölüm boş kalır
+function renderFeedback(feedback = [], counts = null) {
+  byId('feedback-summary').textContent = counts
+    ? `${NUMBER.format(counts.bug)} hata · ${NUMBER.format(counts.idea)} öneri · ${NUMBER.format(counts.other)} diğer · bu hafta ${NUMBER.format(counts.this_week)} yeni`
+    : 'Uygulamadan gönderilen son 50 mesaj, kimliksiz';
+  if (feedback.length === 0) {
+    byId('feedback').replaceChildren(el('li', { class: 'empty', text: 'Henüz geri bildirim gelmedi.' }));
+    return;
+  }
+  byId('feedback').replaceChildren(
+    ...feedback.map((item) => {
+      const category = FEEDBACK_CATEGORY[item.category] ?? { label: item.category, tone: '' };
+      const meta = [item.app_version, PLATFORM_LABEL[item.platform], relative(item.created_at)].filter(Boolean).join(' · ');
+      return el(
+        'li',
+        { class: 'feedback-item' },
+        el('div', { class: 'feedback-head' }, chip(category.label, category.tone), el('span', { class: 'feedback-meta', text: meta })),
+        el('p', { class: 'feedback-body', text: item.body }),
+      );
+    }),
+  );
+}
+
 // ---------------------------------------------------------------- yükleme
 
 function showNotice(error) {
@@ -497,6 +537,7 @@ function render(data) {
   renderFunnel(data.funnel);
   renderInsights(data);
   renderWeekly(data.weeks);
+  renderFeedback(data.feedback, data.feedback_counts);
   renderClubs(data.clubs);
   renderSessions(data.sessions);
   const at = new Date(data.generated_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });

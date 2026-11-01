@@ -38,6 +38,7 @@ kafadar/
 │   │   ├── sessions/             # Oturum planlama, oturumun filmi ve LiveKit sesli oda
 │   │   ├── notifications/        # Oturum bildirimleri: izin, push kodu kaydı, bildirime dokununca yönlendirme
 │   │   ├── app-update/           # Uzaktan güncelleme: "yeni sürüm hazır" sorusu, sürüm etiketi
+│   │   ├── feedback/             # Uygulama içi geri bildirim formu (Profil → Geri bildirim gönder)
 │   │   ├── premium/              # Plus / VIP, kulüp yükseltmesi, özel kulüpler, reklam ödülü (Faz 1: ödeme simülasyonu)
 │   │   ├── moderation/           # Raporla / engelle (Faz 1: yalnızca kayıt)
 │   │   └── people/               # Benzer kişiler ve herkese açık kişi sayfası
@@ -91,6 +92,7 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
                            ├─< user_blocks
                            ├─< reports
                            ├─< push_tokens                 (Expo push kodları, cihaz başına)
+                           ├─< feedback                    (uygulama içi geri bildirim)
                            └─1:1─ ad_rewards               (reklam ödülü: +1 kulüp hakkı)
 ```
 
@@ -106,6 +108,7 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 | `chat_messages` | Sohbet mesajları | Gönderen `auth.uid()` varsayılanıyla atanır (istemci yazamaz), kimliği istemci üretebilir (iyimser gönderim), Realtime yayını, mesajın oturumu aynı kulübe ait olmalı (bileşik FK). Silinen mesajın metni sunucuda boşaltılır; engellediğin kişinin mesajları sana gelmez (bkz. [Kulüp sohbeti](#kulüp-sohbeti)). |
 | `user_blocks`, `reports` | Moderasyon kayıtları | Engel tek yönlü gizler: engelleyen, engellenenin mesajlarını görmez. Engelli çiftler aynı kulübe katılamaz; öneri ve benzer kişi listeleri engellenenleri göstermez. Raporlar Faz 1'de yalnızca kayda geçer. |
 | `session_attendance` | Sesli odaya girişler | Ölçüm için: `join_session` erişim kodu verdiğinde yazar, aynı oturuma yeniden girişler tek satırda sayılır (`join_count`). İstemci erişemez (bkz. [Doğrulama ölçümü](#doğrulama-ölçümü)). |
+| `feedback` | Geri bildirimler | Hata / öneri / diğer; metin 3–1000 karakter (`FEEDBACK_MAX_LENGTH` ↔ CHECK), uygulama sürümü ve platformla. Kişi başı 10 dakikada en fazla 5. İstemci okuyamaz, `send_feedback` ile yazar; ölçüm panelinde kimliksiz görünür. |
 | `push_tokens` | Cihazların push kodları | Birincil anahtar koddur: aynı cihazda başka hesaba geçilince kod taşınır. İstemci tabloya erişmez; `register_push_token` / `unregister_push_token` ile yazar (bkz. [Oturum bildirimleri](#oturum-bildirimleri)). |
 | `ad_rewards` | Reklam ödülü | Kişi başı tek satır (birincil anahtar `user_id`): ödüllü reklamla kazanılan +1 kulüp hakkı. Faz 1'de kaynak `ad_mock`. İstemci yalnızca kendi satırını okur; yazma `claim_ad_reward` ile (bkz. [Premium ve reklam ödülü](#premium-ve-reklam-ödülü)). |
 
@@ -113,12 +116,12 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 
 - Tüm tablolarda RLS açık; `anon` rolü hiçbir tabloya erişemez.
 - **Kolon yetkileri:** istemci `profiles` içinde yalnızca `username`, `display_name`, `bio`, `avatar_url` alanlarını güncelleyebilir. `age_verified_at` ve `onboarding_completed_at` yalnızca RPC'lerle değişir.
-- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock); hesap için `delete_my_account`; bildirimler için `register_push_token`, `unregister_push_token` (gönderen `send_session_notifications`'ı yalnızca `pg_cron` çalıştırır). Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
+- **RPC'ler** (`SECURITY DEFINER`, `search_path = ''`): `submit_age_verification` (Faz 1 mock), `import_ratings`, `complete_onboarding`; kulüpler için `create_club`, `join_club`, `leave_club`, `get_club_recommendations`, `get_my_clubs`, `get_club`; kişiler için `get_similar_people`, `person_compatibility`; oturumlar için `schedule_session`, `cancel_session`, `join_session`, `get_session_watchers`; katalog için `search_titles`, `add_title`; reklam ödülü için `claim_ad_reward` (Faz 1 mock); hesap için `delete_my_account`; bildirimler için `register_push_token`, `unregister_push_token` (gönderen `send_session_notifications`'ı yalnızca `pg_cron` çalıştırır); geri bildirim için `send_feedback`. Kural ihlalinde hata anahtarı fırlatırlar (`MIN_RATINGS_REQUIRED`, `CLUB_FULL` vb.); istemci bunları `src/lib/errors.ts` ile Türkçeye çevirir.
 - **Görünürlük:** Keşfet akışı için onboarding'i bitmiş profiller, arşivlenmemiş kulüpler ve aktif üyelikler oturum açmış herkese görünür. Puanlar ve zevk vektörleri yalnızca sahibine açıktır; kullanıcı başkalarının puanını değil, yalnızca kendisiyle olan uyumu RPC'lerden alır. Kulüp sohbetini yalnızca aktif üyeler okur ve yazar. Oturumun filmini kimin izlediği (puanı değil) kulüp üyelerine görünür.
 - RLS yardımcı fonksiyonları API'ye kapalı `private` şemasındadır.
 - Hesap silindiğinde puanlar, mesajlar ve kullanıcının açtığı raporlar silinir; kullanıcı hakkındaki raporlar anonim olarak kalır. Kullanıcı hesabını uygulamadan şifresiyle siler (bkz. [Hesap işlemleri](#hesap-işlemleri)).
 
-Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, bildirimler, ölçüm, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
+Bu davranışların tamamı `tests/db/` altındaki testlerde (şema, uyum ve kulüpler, bildirimler, ölçüm, geri bildirim, reklam ödülü) uçtan uca test edilir (`npm run db:test`). `tests/db/harness.mjs`, Supabase'in rollerini, `auth.uid()` fonksiyonunu, varsayılan yetkilerini ve realtime yayınını PGlite (WASM içinde Postgres 17 + pgvector) üzerinde taklit eder; Docker veya yerel Supabase gerekmez. Testler senaryo biçimindedir: bloklar sırayla çalışır ve öncekilerin verisini kullanır. Taklit, Supabase'in kendisi değildir; önemli değişikliklerden sonra şemayı gerçek bir projede de denemek gerekir.
 
 ## Uyum ve öneriler
 
@@ -255,7 +258,7 @@ complete ──complete_onboarding()──▶ (app)
 
 - **Şifre sıfırlama (kodla):** giriş ekranındaki "Şifremi unuttum" `resetPasswordForEmail` ile e-postaya 6 haneli kod gönderir (şablon `supabase/templates/recovery.html`, `otp_length` ↔ `RECOVERY_CODE_LENGTH`). Kod `verifyOtp({ type: 'recovery' })` ile doğrulanır, yeni şifre `updateUser` ile kaydedilir. Bağlantı yerine kod kullanılır: derin bağlantı gerekmez, yerel Supabase'in `127.0.0.1` adresli bağlantıları telefonda açılmaz sorunu da olmaz. Kayıtlı olmayan adres için de hata verilmez; hangi adreslerin kayıtlı olduğu anlaşılmaz.
 - **Kurtarma oturumu:** kod doğrulanınca Supabase oturum açar ve `PASSWORD_RECOVERY` olayını yayar. `AuthProvider.passwordRecovery` bu durumda kullanıcıyı yeni şifre kaydedilene (`USER_UPDATED`) kadar giriş ekranlarında tutar (`src/app/_layout.tsx`). Yeni şifre reddedilirse kod yeniden istenmez, yalnızca şifre tekrar denenir; "Vazgeç" kurtarma oturumunu kapatır.
-- **Hesap silme:** Profil sekmesinin altındaki "Hesabı sil". Şifre yeniden istenir ve sunucuda doğrulanır: `delete_my_account(p_password)` şifreyi `auth.users`'taki bcrypt özetiyle karşılaştırır, sonra kullanıcıyı siler (`20261029171500_delete_account.sql`). Böylece çalınmış bir oturumla hesap silinemez. Geri kalanını yabancı anahtarlar yapar: profil, puanlar, üyelikler, mesajlar, kendi raporları ve reklam ödülü silinir; hakkındaki raporlar anonim kalır; kurduğu kulüpler ve planladığı oturumlar sürer, tek üyesi olduğu kulüp kapanır. İstemci bu cihazdaki simüle premium kayıtlarını ve yerel oturumu da temizler.
+- **Hesap silme:** Profil sekmesinin altındaki "Hesabı sil". Şifre yeniden istenir ve sunucuda doğrulanır: `delete_my_account(p_password)` şifreyi `auth.users`'taki bcrypt özetiyle karşılaştırır, sonra kullanıcıyı siler (`20261029171500_delete_account.sql`). Böylece çalınmış bir oturumla hesap silinemez. Geri kalanını yabancı anahtarlar yapar: profil, puanlar, üyelikler, mesajlar, kendi raporları, geri bildirimleri ve reklam ödülü silinir; hakkındaki raporlar anonim kalır; kurduğu kulüpler ve planladığı oturumlar sürer, tek üyesi olduğu kulüp kapanır. İstemci bu cihazdaki simüle premium kayıtlarını ve yerel oturumu da temizler.
 - **Bulut:** Supabase'in yerleşik e-postası yalnızca proje ekibinin adreslerine ve saatte birkaç e-posta gönderir. Ekip dışındaki bir adres için Auth `email_address_not_authorized` döner ve uygulama bunu açıklayan bir mesaj gösterir. Yeni ücretsiz projelerde e-posta şablonu, kendi SMTP sağlayıcısı (Auth → SMTP Settings) bağlanmadan düzenlenemiyor. SMTP bağlanınca `recovery.html`, Authentication → Email Templates → Reset Password'a yazılır.
 
 ## Doğrulama ölçümü
@@ -267,7 +270,7 @@ complete ──complete_onboarding()──▶ (app)
 - **Odaya giriş:** `join_session` erişim kodunu verirken girişi `session_attendance`'a yazar. Kod LiveKit'e bağlanmadan hemen önce alındığı için bu "girdi" sayılır; odada kalınan süre ölçülmez. Gerekirse LiveKit'in webhook'larıyla (katılımcı girdi / çıktı) eklenir.
 - **Erişim:** fonksiyonlar `private` şemasında, tablo RLS'li ve istemci rollerine kapalı; yalnızca sunucu (CLI) okur. Uygulamada ölçüm ekranı yoktur, bu yüzden uygulama güncellemesi gerekmez.
 - **Masaüstü paneli (`tools/dashboard`):**
-  - **Veri:** Node'un yerleşik HTTP sunucusu yalnızca 127.0.0.1'de çalışır. `private.metrics_dashboard()`'ı (`20261031120000_metrics_dashboard.sql`) Supabase CLI ile tek sorguda okur: huni, haftalar, toplamlar, kulüpler, son oturumlar. Kişi bilgisi dönmez; yalnızca kulüp ve film adları ile sayılar gelir.
+  - **Veri:** Node'un yerleşik HTTP sunucusu yalnızca 127.0.0.1'de çalışır. `private.metrics_dashboard()`'ı Supabase CLI ile tek sorguda okur: huni, haftalar, toplamlar, kulüpler, son oturumlar ve son 50 geri bildirim (`20261031120000_metrics_dashboard.sql`, geri bildirimler `20261101100000_feedback.sql`). Kimlik bilgisi dönmez; kulüp ve film adları, sayılar ve geri bildirim metinleri gelir.
   - **Pencere:** sayfa Edge'in uygulama penceresinde açılır. Pencere 15 saniyede bir sunucuya haber verir; haber kesilince sunucu kapanır.
   - **Sayfa:** bağımlılık ve derleme adımı yok; grafikler SVG. Kullanıcıdan gelen adlar DOM'a yalnızca `textContent` ile yazılır.
   - **Renk:** veri rengi tek seri mavisi (`#3987e5`), koyu kart yüzeyinde (`#17161D`) doğrulandı. 8 adımlı huni için sıralı renk rampası denendi; adımlar arasındaki açıklık farkı yetersiz olduğundan bütün çubuklar tek renkte, sıra etiketlerle okunur. Kehribar yalnızca arayüz vurgusu.

@@ -19,6 +19,7 @@ type MyProfileScreenProps = {
   onOpenClubs: () => void;
   onOpenPremium: () => void;
   onManageMembership: () => void;
+  onSendFeedback: () => void;
   onDeleteAccount: () => void;
 };
 
@@ -28,6 +29,7 @@ export function MyProfileScreen({
   onOpenClubs,
   onOpenPremium,
   onManageMembership,
+  onSendFeedback,
   onDeleteAccount,
 }: MyProfileScreenProps) {
   const profile = useMyProfile();
@@ -106,6 +108,7 @@ export function MyProfileScreen({
       </View>
 
       <View style={styles.account}>
+        <Button title="Geri bildirim gönder" variant="secondary" onPress={onSendFeedback} />
         <Button title="Çıkış yap" variant="ghost" onPress={() => void signOut()} />
         <Pressable onPress={onDeleteAccount} accessibilityRole="button" hitSlop={8} style={styles.deleteAccount}>
           <AppText variant="caption" tone="danger">

@@ -35,6 +35,7 @@ export default function AppLayout() {
       <Stack.Screen name="edit-profile" options={{ title: 'Profili düzenle' }} />
       <Stack.Screen name="my-ratings" options={{ title: 'Puanların' }} />
       <Stack.Screen name="delete-account" options={{ title: 'Hesabı sil' }} />
+      <Stack.Screen name="feedback" options={{ title: 'Geri bildirim', presentation: 'modal' }} />
       <Stack.Screen name="premium/index" options={{ title: 'Premium' }} />
       <Stack.Screen name="premium/checkout" options={{ title: 'Ödeme' }} />
       <Stack.Screen name="premium/manage" options={{ title: 'Üyeliğin' }} />

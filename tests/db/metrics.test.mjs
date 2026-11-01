@@ -127,7 +127,16 @@ describe('doğrulama ölçümü', () => {
     await as(user.demo, () => rows(`select public.create_club('Demo Kulübü')`));
     const { data } = await one('select private.metrics_dashboard(4) as data');
 
-    assert.deepEqual(Object.keys(data).sort(), ['clubs', 'funnel', 'generated_at', 'sessions', 'totals', 'weeks']);
+    assert.deepEqual(Object.keys(data).sort(), [
+      'clubs',
+      'feedback',
+      'feedback_counts',
+      'funnel',
+      'generated_at',
+      'sessions',
+      'totals',
+      'weeks',
+    ]);
     assert.equal(data.funnel.length, 8);
     assert.equal(data.weeks.length, 4);
     assert.deepEqual(data.totals, {

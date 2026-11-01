@@ -239,6 +239,45 @@ export type Database = {
           },
         ];
       };
+      feedback: {
+        Row: {
+          app_version: string | null;
+          body: string;
+          category: Database["public"]["Enums"]["feedback_category"];
+          created_at: string;
+          id: string;
+          platform: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          app_version?: string | null;
+          body: string;
+          category: Database["public"]["Enums"]["feedback_category"];
+          created_at?: string;
+          id?: string;
+          platform?: string | null;
+          user_id: string;
+        };
+        Update: {
+          app_version?: string | null;
+          body?: string;
+          category?: Database["public"]["Enums"]["feedback_category"];
+          created_at?: string;
+          id?: string;
+          platform?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feedback_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           age_verification_method: Database["public"]["Enums"]["age_verification_method"] | null;
@@ -706,6 +745,15 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      send_feedback: {
+        Args: {
+          p_app_version?: string;
+          p_body: string;
+          p_category: Database["public"]["Enums"]["feedback_category"];
+          p_platform?: string;
+        };
+        Returns: string;
+      };
       send_session_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       submit_age_verification: {
         Args: {
@@ -720,6 +768,7 @@ export type Database = {
       ad_reward_source: "admob" | "ad_mock";
       age_verification_method: "edevlet" | "edevlet_mock";
       club_status: "forming" | "active" | "archived";
+      feedback_category: "bug" | "idea" | "other";
       message_kind: "text" | "system";
       rating_source: "manual" | "letterboxd" | "netflix";
       report_reason: "harassment" | "hate_speech" | "spam" | "spoiler" | "inappropriate" | "other";
@@ -855,6 +904,7 @@ export const Constants = {
       ad_reward_source: ["admob", "ad_mock"],
       age_verification_method: ["edevlet", "edevlet_mock"],
       club_status: ["forming", "active", "archived"],
+      feedback_category: ["bug", "idea", "other"],
       message_kind: ["text", "system"],
       rating_source: ["manual", "letterboxd", "netflix"],
       report_reason: ["harassment", "hate_speech", "spam", "spoiler", "inappropriate", "other"],

@@ -57,7 +57,7 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm run typecheck` | TypeScript kontrolü |
 | `npm run lint` | ESLint |
 | `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, başlık eşleştirme, premium fiyat ve abonelik hesapları, tarih ve metin yardımcıları) |
-| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
+| `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, geri bildirim, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
 | `npm run db:seed:local` | Yerel veritabanına 15 demo kullanıcı ve 5 demo kulüp yükler |
 | `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
@@ -200,6 +200,8 @@ Prototipin sorusuna, yani insanların kulübe katılıp oturumlara gelip gelmedi
 
 Sesli odaya giriş, uygulama odaya bağlanmak için erişim kodunu aldığında kaydedilir; odada kalınan süre henüz ölçülmüyor. `npm run metrics -- --local` aynı tabloları yerel veritabanından gösterir.
 
+Sayıların yanında test edenlerin sözü de toplanır: Profil → **Geri bildirim gönder**'den hata, öneri ya da başka bir not yazılır. Mesaj hesapla ve uygulama sürümüyle birlikte kaydedilir; ölçüm panelinde kimin yazdığı gösterilmeden okunur.
+
 ### Ölçüm paneli
 
 Masaüstündeki **Kafadar Paneli** kısayolu ya da `npm run dashboard`, ölçümleri ayrı bir pencerede gösterir. Kısayol yoksa `npm run dashboard:shortcut` oluşturur.
@@ -208,6 +210,7 @@ Masaüstündeki **Kafadar Paneli** kısayolu ya da `npm run dashboard`, ölçüm
 - **Doğrulama hunisi:** her adımın kayıtlara ve bir önceki adıma oranı; en büyük kayıp işaretli.
 - **Değerlendirme:** verinin şu an söylediklerini kısa cümlelerle yazar; kullanıcı sayısı azken oranların erken olduğunu hatırlatır.
 - **Haftalık hareket:** sekiz ölçü için 4, 8 ya da 12 haftalık küçük grafikler. "Tablo" aynı sayıları tablo olarak gösterir.
+- **Geri bildirimler:** uygulamadan gelen son 50 mesaj, türleri ve hangi sürümden gönderildikleriyle.
 - **Kulüpler ve son oturumlar:** gerçek üyesi olmuş kulüpler ve en yeni 20 oturum.
 
 Üstten **Bulut** ya da **Yerel** veri seçilir; panel 5 dakikada bir kendini yeniler. Veri Supabase CLI ile okunur ve bilgisayardan çıkmaz: sunucu yalnızca bu bilgisayardan (127.0.0.1) erişilebilir. Panel penceresi kapanınca sunucu da kapanır.
