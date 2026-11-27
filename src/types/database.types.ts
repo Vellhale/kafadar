@@ -239,6 +239,128 @@ export type Database = {
           },
         ];
       };
+      compat_snapshot_members: {
+        Row: {
+          club_fit: number | null;
+          defined_pairs: number;
+          imported_count: number;
+          rated_count: number;
+          research_id: string;
+          snapshot_id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          club_fit?: number | null;
+          defined_pairs: number;
+          imported_count: number;
+          rated_count: number;
+          research_id: string;
+          snapshot_id: number;
+        };
+        Update: {
+          club_fit?: number | null;
+          defined_pairs?: number;
+          imported_count?: number;
+          rated_count?: number;
+          research_id?: string;
+          snapshot_id?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "compat_snapshot_members_snapshot_id_fkey";
+            columns: ["snapshot_id"];
+            isOneToOne: false;
+            referencedRelation: "compat_snapshots";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      compat_snapshot_pairs: {
+        Row: {
+          research_a: string;
+          research_b: string;
+          score: number | null;
+          shared_titles: number;
+          snapshot_id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          research_a: string;
+          research_b: string;
+          score?: number | null;
+          shared_titles: number;
+          snapshot_id: number;
+        };
+        Update: {
+          research_a?: string;
+          research_b?: string;
+          score?: number | null;
+          shared_titles?: number;
+          snapshot_id?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "compat_snapshot_pairs_snapshot_id_fkey";
+            columns: ["snapshot_id"];
+            isOneToOne: false;
+            referencedRelation: "compat_snapshots";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      compat_snapshots: {
+        Row: {
+          club_id: string;
+          id: number;
+          member_count: number;
+          membership_event_id: number | null;
+          reason: Database["public"]["Enums"]["compat_snapshot_reason"];
+          session_id: string | null;
+          taken_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          club_id: string;
+          id?: never;
+          member_count: number;
+          membership_event_id?: number | null;
+          reason: Database["public"]["Enums"]["compat_snapshot_reason"];
+          session_id?: string | null;
+          taken_at?: string;
+        };
+        Update: {
+          club_id?: string;
+          id?: never;
+          member_count?: number;
+          membership_event_id?: number | null;
+          reason?: Database["public"]["Enums"]["compat_snapshot_reason"];
+          session_id?: string | null;
+          taken_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "compat_snapshots_club_id_fkey";
+            columns: ["club_id"];
+            isOneToOne: false;
+            referencedRelation: "clubs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "compat_snapshots_membership_event_id_fkey";
+            columns: ["membership_event_id"];
+            isOneToOne: false;
+            referencedRelation: "membership_events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "compat_snapshots_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "club_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       feedback: {
         Row: {
           app_version: string | null;
@@ -833,6 +955,7 @@ export type Database = {
       ad_reward_source: "admob" | "ad_mock";
       age_verification_method: "edevlet" | "edevlet_mock";
       club_status: "forming" | "active" | "archived";
+      compat_snapshot_reason: "membership_event" | "session_start";
       feedback_category: "bug" | "idea" | "other";
       membership_event_type: "joined" | "left" | "rejoined" | "account_deleted";
       message_kind: "text" | "system";
@@ -970,6 +1093,7 @@ export const Constants = {
       ad_reward_source: ["admob", "ad_mock"],
       age_verification_method: ["edevlet", "edevlet_mock"],
       club_status: ["forming", "active", "archived"],
+      compat_snapshot_reason: ["membership_event", "session_start"],
       feedback_category: ["bug", "idea", "other"],
       membership_event_type: ["joined", "left", "rejoined", "account_deleted"],
       message_kind: ["text", "system"],
