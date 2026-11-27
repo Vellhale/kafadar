@@ -278,6 +278,45 @@ export type Database = {
           },
         ];
       };
+      membership_events: {
+        Row: {
+          backfilled: boolean;
+          club_id: string;
+          event: Database["public"]["Enums"]["membership_event_type"];
+          id: number;
+          members_after: number | null;
+          occurred_at: string;
+          research_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          backfilled?: boolean;
+          club_id: string;
+          event: Database["public"]["Enums"]["membership_event_type"];
+          id?: never;
+          members_after?: number | null;
+          occurred_at?: string;
+          research_id: string;
+        };
+        Update: {
+          backfilled?: boolean;
+          club_id?: string;
+          event?: Database["public"]["Enums"]["membership_event_type"];
+          id?: never;
+          members_after?: number | null;
+          occurred_at?: string;
+          research_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "membership_events_club_id_fkey";
+            columns: ["club_id"];
+            isOneToOne: false;
+            referencedRelation: "clubs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           age_verification_method: Database["public"]["Enums"]["age_verification_method"] | null;
@@ -455,6 +494,30 @@ export type Database = {
             foreignKeyName: "reports_reporter_id_fkey";
             columns: ["reporter_id"];
             isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      research_ids: {
+        Row: {
+          research_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          research_id?: string;
+          user_id: string;
+        };
+        Update: {
+          research_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "research_ids_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -771,6 +834,7 @@ export type Database = {
       age_verification_method: "edevlet" | "edevlet_mock";
       club_status: "forming" | "active" | "archived";
       feedback_category: "bug" | "idea" | "other";
+      membership_event_type: "joined" | "left" | "rejoined" | "account_deleted";
       message_kind: "text" | "system";
       rating_source: "manual" | "letterboxd" | "netflix";
       report_reason: "harassment" | "hate_speech" | "spam" | "spoiler" | "inappropriate" | "other";
@@ -907,6 +971,7 @@ export const Constants = {
       age_verification_method: ["edevlet", "edevlet_mock"],
       club_status: ["forming", "active", "archived"],
       feedback_category: ["bug", "idea", "other"],
+      membership_event_type: ["joined", "left", "rejoined", "account_deleted"],
       message_kind: ["text", "system"],
       rating_source: ["manual", "letterboxd", "netflix"],
       report_reason: ["harassment", "hate_speech", "spam", "spoiler", "inappropriate", "other"],

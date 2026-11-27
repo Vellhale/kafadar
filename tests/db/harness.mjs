@@ -92,21 +92,32 @@ const SUPABASE_SHIM = `
  * Şemanın uygulandığı yeni bir veritabanı açar. Sorgular varsayılan olarak
  * süper kullanıcıyla (service_role gibi RLS'siz) çalışır; istemci davranışını
  * denemek için `as(userId | 'anon', fn)` kullanılır.
+ *
+ * `stopBefore` verilirse adı bununla başlayan migration ve sonrakiler bekletilir;
+ * `migrate()` kalanları uygular. Bir migration'ın mevcut veriyi nasıl dönüştürdüğünü
+ * denemek içindir.
  */
-export async function createTestDatabase() {
+export async function createTestDatabase({ stopBefore } = {}) {
   const pg = new PGlite({ extensions: { vector, pgcrypto } });
   await pg.exec(SUPABASE_SHIM);
 
   const migrations = readdirSync(MIGRATIONS_DIR)
     .filter((file) => file.endsWith('.sql'))
     .sort();
-  for (const file of migrations) {
-    try {
-      await pg.exec(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8'));
-    } catch (error) {
-      throw new Error(`${file} uygulanamadı: ${error.message}`, { cause: error });
+  const stopAt = stopBefore ? migrations.findIndex((file) => file.startsWith(stopBefore)) : -1;
+  if (stopBefore && stopAt < 0) throw new Error(`${stopBefore} ile başlayan migration yok`);
+  const pending = stopAt < 0 ? [] : migrations.splice(stopAt);
+
+  async function apply(files) {
+    for (const file of files) {
+      try {
+        await pg.exec(readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8'));
+      } catch (error) {
+        throw new Error(`${file} uygulanamadı: ${error.message}`, { cause: error });
+      }
     }
   }
+  await apply(migrations);
 
   const rows = async (sql, params) => (await pg.query(sql, params)).rows;
   const one = async (sql, params) => (await rows(sql, params))[0];
@@ -128,5 +139,5 @@ export async function createTestDatabase() {
     return id;
   }
 
-  return { rows, one, as, createUser, exec: (sql) => pg.exec(sql), close: () => pg.close() };
+  return { rows, one, as, createUser, exec: (sql) => pg.exec(sql), migrate: () => apply(pending.splice(0)), close: () => pg.close() };
 }

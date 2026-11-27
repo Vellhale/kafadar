@@ -14,7 +14,7 @@ type DeleteAccountScreenProps = {
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-// supabase/migrations/*_delete_account.sql ile aynı: silinenler ve kalanlar
+// supabase/migrations/*_delete_account.sql ve *_membership_events.sql ile aynı: silinenler ve kalanlar
 const DELETED: { icon: IconName; text: string }[] = [
   { icon: 'person-outline', text: 'Profilin, profil fotoğrafın ve yaş doğrulama kaydın' },
   { icon: 'star-outline', text: 'Film puanların ve zevk profilin' },
@@ -63,7 +63,8 @@ export function DeleteAccountScreen({ onCancel }: DeleteAccountScreenProps) {
 
       <AppText variant="caption" tone="muted">
         Kurduğun kulüpler ve planladığın oturumlar diğer üyelerle sürer; kulüpte tek üye sensen kulüp kapanır. Hakkında
-        yapılan raporlar adın olmadan saklanır.
+        yapılan raporlar adın olmadan saklanır. Kulüplere katılma ve ayrılma zamanların da sana bağlanamayan rastgele
+        bir kimlikle, yalnızca araştırma amacıyla saklanır.
       </AppText>
 
       <TextField
