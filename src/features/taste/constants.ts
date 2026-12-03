@@ -13,3 +13,12 @@ export const MAX_CSV_BYTES = 10 * 1024 * 1024;
 /** Katalog araması bu kadar harften sonra başlar; `search_titles()` en fazla 50 sonuç döner. */
 export const TITLE_SEARCH_MIN_LENGTH = 2;
 export const TITLE_SEARCH_LIMIT = 20;
+
+/** Puanlama ekranındaki katalog listesi bu kadar başlıkla sayfalanır. */
+export const CATALOG_PAGE_SIZE = 40;
+
+/** "Kafadar puanı" sıralaması en az bu kadar filmin puanı oluşunca seçeneklerde görünür. */
+export const MIN_SCORED_TITLES = 20;
+
+/** Kullanıcının puanları bu büyüklükte sayfalarla çekilir (PostgREST'in yanıt sınırı). */
+export const RATINGS_PAGE_SIZE = 1000;

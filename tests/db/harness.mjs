@@ -11,6 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
+import { fuzzystrmatch } from '@electric-sql/pglite/contrib/fuzzystrmatch';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { vector } from '@electric-sql/pglite-pgvector';
 
@@ -98,7 +100,7 @@ const SUPABASE_SHIM = `
  * denemek içindir.
  */
 export async function createTestDatabase({ stopBefore } = {}) {
-  const pg = new PGlite({ extensions: { vector, pgcrypto } });
+  const pg = new PGlite({ extensions: { vector, pgcrypto, pg_trgm, fuzzystrmatch } });
   await pg.exec(SUPABASE_SHIM);
 
   const migrations = readdirSync(MIGRATIONS_DIR)

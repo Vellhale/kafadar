@@ -100,12 +100,8 @@ export function PersonScreen({ personId, onOpenClub }: PersonScreenProps) {
           <SectionHeader title="İkinizin de sevdiği filmler" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.posters}>
             {shared.data.map((title) => (
-              <View key={title.id} style={styles.posterItem}>
-                <Poster title={title} width={96} />
-                <AppText variant="caption" numberOfLines={2} style={styles.posterTitle}>
-                  {title.title}
-                </AppText>
-              </View>
+              // Filmin adı ve yılı kapağın üstünde yazar
+              <Poster key={title.id} title={title} width={112} />
             ))}
           </ScrollView>
         </View>
@@ -200,13 +196,6 @@ const useStyles = makeStyles((colors) => ({
   posters: {
     gap: spacing.md,
     paddingHorizontal: spacing.xl,
-  },
-  posterItem: {
-    width: 96,
-    gap: spacing.xs + 2,
-  },
-  posterTitle: {
-    fontWeight: '600',
   },
   header: {
     alignItems: 'center',

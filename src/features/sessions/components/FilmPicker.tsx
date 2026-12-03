@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, KeyboardAvoidingContainer, TextField } from '@/components/ui';
 import { Poster } from '@/features/taste/components/Poster';
 import { TITLE_SEARCH_MIN_LENGTH } from '@/features/taste/constants';
-import { formatTitleDetails, normalizeTitle } from '@/features/taste/format';
+import { formatTitleDetails, normalizeTitle, titleStartsWith } from '@/features/taste/format';
 import { useAddTitle, usePoolTitles, useTitleSearch } from '@/features/taste/queries';
 import { toUserMessage } from '@/lib/errors';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
@@ -37,13 +37,12 @@ export function FilmPicker({ visible, onSelect, onClose }: FilmPickerProps) {
   const loading = searching ? search.isPending || search.isPlaceholderData : pool.isPending;
   // Ekleme, yazılan adla başlayan bir film yoksa önerilir: yarım yazılmış ad ("kis uyk") ya da katalogdaki
   // bir filmin aynısı (Türkçe karakter ve noktalamadan bağımsız) ayrıca eklenmesin
-  const key = normalizeTitle(typed);
   const canAdd =
     searching &&
     !loading &&
-    key.length > 0 &&
+    normalizeTitle(typed).length > 0 &&
     !titles.some(
-      (title) => normalizeTitle(title.title).startsWith(key) || normalizeTitle(title.original_title ?? '').startsWith(key),
+      (title) => titleStartsWith(title.title, typed) || titleStartsWith(title.original_title ?? '', typed),
     );
 
   const close = () => {

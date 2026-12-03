@@ -1,27 +1,32 @@
-import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useUserId } from '@/features/auth/AuthProvider';
 
 import {
   addTitle,
+  fetchCatalogPage,
+  fetchImportedUnrated,
+  fetchMyRatings,
   fetchMyTopTitles,
   fetchPoolTitles,
-  fetchRatingCandidates,
   fetchRatingCounts,
+  fetchScoredTitleCount,
   importRatings,
   searchTitles,
   upsertRating,
-  type RatingCandidate,
+  type CatalogSort,
   type RatingCounts,
+  type RatingMap,
 } from './api';
-import { TITLE_SEARCH_MIN_LENGTH } from './constants';
+import { CATALOG_PAGE_SIZE, TITLE_SEARCH_MIN_LENGTH } from './constants';
 import type { ParsedImport } from './csv/types';
 
 export const tasteKeys = {
   all: ['taste'] as const,
   user: (userId: string) => ['taste', userId] as const,
   counts: (userId: string) => ['taste', userId, 'counts'] as const,
-  candidates: (userId: string) => ['taste', userId, 'candidates'] as const,
+  ratings: (userId: string) => ['taste', userId, 'ratings'] as const,
+  imported: (userId: string) => ['taste', userId, 'imported'] as const,
   top: (userId: string) => ['taste', userId, 'top'] as const,
 };
 
@@ -30,6 +35,8 @@ export const titleKeys = {
   all: ['titles'] as const,
   pool: ['titles', 'pool'] as const,
   search: (query: string) => ['titles', 'search', query] as const,
+  catalog: (sort: CatalogSort) => ['titles', 'catalog', sort] as const,
+  scoredCount: ['titles', 'scored-count'] as const,
 };
 
 const RATE_MUTATION_KEY = ['taste', 'rate'] as const;
@@ -71,12 +78,38 @@ export function useMyTopTitles() {
   });
 }
 
-export function useRatingCandidates() {
+/** Kullanıcının bütün puanları (başlık kimliği → puan). Puanlama listeleri puanı buradan okur. */
+export function useMyRatings() {
   const userId = useUserId();
   return useQuery({
-    queryKey: tasteKeys.candidates(userId ?? ''),
-    queryFn: userId ? () => fetchRatingCandidates(userId) : skipToken,
+    queryKey: tasteKeys.ratings(userId ?? ''),
+    queryFn: userId ? () => fetchMyRatings(userId) : skipToken,
   });
+}
+
+/** CSV'den gelen, henüz puanlanmamış başlıklar */
+export function useImportedUnrated() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: tasteKeys.imported(userId ?? ''),
+    queryFn: userId ? () => fetchImportedUnrated(userId) : skipToken,
+  });
+}
+
+/** Bütün katalog, seçilen sıralamayla; liste sonuna gelindikçe sonraki sayfa çekilir */
+export function useCatalog(sort: CatalogSort) {
+  return useInfiniteQuery({
+    queryKey: titleKeys.catalog(sort),
+    queryFn: ({ pageParam }) => fetchCatalogPage(sort, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, pages) => (lastPage.length < CATALOG_PAGE_SIZE ? undefined : pages.length),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Puanlar gecede bir tazelendiği için sık sorulmaz */
+export function useScoredTitleCount() {
+  return useQuery({ queryKey: titleKeys.scoredCount, queryFn: fetchScoredTitleCount, staleTime: 60 * 60 * 1000 });
 }
 
 type RateInput = { titleId: number; rating: number | null };
@@ -90,9 +123,7 @@ export function useRateTitle() {
   const queryClient = useQueryClient();
 
   const applyRating = (uid: string, titleId: number, rating: number | null) => {
-    queryClient.setQueryData<RatingCandidate[]>(tasteKeys.candidates(uid), (list) =>
-      list?.map((candidate) => (candidate.title.id === titleId ? { ...candidate, rating } : candidate)),
-    );
+    queryClient.setQueryData<RatingMap>(tasteKeys.ratings(uid), (ratings) => (ratings ? { ...ratings, [titleId]: rating } : ratings));
   };
   const shiftRatedCount = (uid: string, delta: number) => {
     if (delta === 0) return;
@@ -110,10 +141,7 @@ export function useRateTitle() {
     onMutate: async ({ titleId, rating }) => {
       if (!userId) return undefined;
       await queryClient.cancelQueries({ queryKey: tasteKeys.user(userId) });
-      const previousRating =
-        queryClient
-          .getQueryData<RatingCandidate[]>(tasteKeys.candidates(userId))
-          ?.find((candidate) => candidate.title.id === titleId)?.rating ?? null;
+      const previousRating = queryClient.getQueryData<RatingMap>(tasteKeys.ratings(userId))?.[titleId] ?? null;
       const delta = Number(rating !== null) - Number(previousRating !== null);
       applyRating(userId, titleId, rating);
       shiftRatedCount(userId, delta);

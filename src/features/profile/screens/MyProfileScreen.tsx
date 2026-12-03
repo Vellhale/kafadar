@@ -105,10 +105,8 @@ export function MyProfileScreen({
             contentContainerStyle={styles.posters}>
             {favorites.data.map(({ title, rating }) => (
               <View key={title.id} style={styles.posterItem}>
-                <Poster title={title} width={104} />
-                <AppText variant="subhead" numberOfLines={1} style={styles.posterTitle}>
-                  {title.title}
-                </AppText>
+                {/* Filmin adı ve yılı kapağın üstünde yazar */}
+                <Poster title={title} width={112} />
                 <View style={styles.posterRating}>
                   <Ionicons name="star" size={12} color={colors.star} />
                   <AppText variant="caption" tone="accent" style={styles.posterRatingText}>
@@ -152,6 +150,10 @@ export function MyProfileScreen({
         </Pressable>
         <AppText variant="caption" tone="subtle">
           {appVersionLabel()}
+        </AppText>
+        {/* Atıf zorunlu değil (CC0), Wikidata rica ediyor */}
+        <AppText variant="caption" tone="subtle" align="center">
+          Film bilgileri Wikidata’dan alınır.
         </AppText>
       </View>
     </Screen>
@@ -255,12 +257,8 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: spacing.xl,
   },
   posterItem: {
-    width: 104,
-    gap: 2,
-  },
-  posterTitle: {
-    fontWeight: '600',
-    marginTop: spacing.xs + 2,
+    width: 112,
+    gap: spacing.xs + 2,
   },
   posterRating: {
     flexDirection: 'row',

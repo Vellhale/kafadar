@@ -78,6 +78,8 @@
     "voice:configure:cloud": "node scripts/configure-voice.mjs --linked",
     "update:preview": "node scripts/publish-update.mjs",
     "metrics": "node scripts/metrics.mjs",
+    "catalog:local": "node scripts/catalog.mjs",
+    "catalog:cloud": "node scripts/catalog.mjs --linked",
     "dashboard": "node tools/dashboard/server.mjs",
     "dashboard:shortcut": "node tools/dashboard/shortcut.mjs",
     "db:push": "supabase db push --linked",

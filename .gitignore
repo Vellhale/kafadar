@@ -49,5 +49,8 @@ example
 # LiveKit anahtarları (Vault'a yazılır, git'e girmez)
 .env.livekit
 
+# Wikidata aktarımının iletişim adresi (User-Agent başlığına girer)
+.env.catalog
+
 # Bulut veritabanı şifresinin yerel notu: git'e ve EAS derleme yüklemesine girmez
 /kafadardb.txt

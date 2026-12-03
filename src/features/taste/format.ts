@@ -14,6 +14,12 @@ export function formatTitleDetails(title: Pick<Title, 'kind' | 'release_year' | 
 const FROM = 'İIıÇĞÖŞÜÂÊÎÔÛÀÁÄÃÅÈÉËÌÍÏÒÓÕÙÚÑçğöşüâêîôûàáäãåèéëìíïòóõùúñ';
 const TO = 'iiicgosuaeiouaaaaaeeeiiiooouuncgosuaeiouaaaaaeeeiiiooouun';
 
+/** Boşluksuz karşılaştırma: "Gora" ile "G.O.R.A.", "xmen" ile "X-Men" aynı filmdir */
+export function titleStartsWith(title: string, typed: string): boolean {
+  const compact = (value: string) => normalizeTitle(value).replaceAll(' ', '');
+  return compact(title).startsWith(compact(typed));
+}
+
 /**
  * Başlık eşleştirme anahtarı; sunucudaki private.normalize_title ile aynı:
  * "Kış Uykusu" → "kis uykusu", "G.O.R.A." → "g o r a".

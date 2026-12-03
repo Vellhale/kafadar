@@ -3,19 +3,19 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui';
 import { spacing } from '@/theme';
 
-import type { RatingCandidate } from '../api';
+import type { Title } from '../api';
 import { formatTitleDetails } from '../format';
 
 import { Poster } from './Poster';
-import { RatingStars } from './RatingStars';
+import { formatRating, RatingStars } from './RatingStars';
 
 type TitleRatingRowProps = {
-  candidate: RatingCandidate;
+  title: Title;
+  rating: number | null;
   onRate: (rating: number | null) => void;
 };
 
-export function TitleRatingRow({ candidate, onRate }: TitleRatingRowProps) {
-  const { title, rating } = candidate;
+export function TitleRatingRow({ title, rating, onRate }: TitleRatingRowProps) {
   const details = formatTitleDetails(title);
 
   return (
@@ -29,6 +29,11 @@ export function TitleRatingRow({ candidate, onRate }: TitleRatingRowProps) {
           {details ? (
             <AppText variant="caption" tone="muted" numberOfLines={1}>
               {details}
+            </AppText>
+          ) : null}
+          {title.kafadar_score !== null ? (
+            <AppText variant="caption" tone="accent" numberOfLines={1}>
+              Kafadar puanı {formatRating(title.kafadar_score)} · {title.kafadar_votes} kişi
             </AppText>
           ) : null}
         </View>
