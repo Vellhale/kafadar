@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import type { Perk } from '../catalog';
 
 export function PerkRow({ perk }: { perk: Perk }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <View style={styles.icon}>
-        <Ionicons name={perk.icon} size={18} color={colors.accent} />
+        <Ionicons name={perk.icon} size={18} color={colors.accentText} />
       </View>
       <View style={styles.text}>
         <AppText variant="bodyStrong">{perk.title}</AppText>
@@ -22,7 +24,7 @@ export function PerkRow({ perk }: { perk: Perk }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -39,4 +41,4 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-});
+}));

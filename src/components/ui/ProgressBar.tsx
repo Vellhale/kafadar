@@ -1,6 +1,6 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { makeStyles, radius } from '@/theme';
 
 type ProgressBarProps = {
   /** 0–1 arası */
@@ -9,6 +9,7 @@ type ProgressBarProps = {
 };
 
 export function ProgressBar({ value, style }: ProgressBarProps) {
+  const styles = useStyles();
   const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
 
   return (
@@ -21,7 +22,7 @@ export function ProgressBar({ value, style }: ProgressBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   track: {
     height: 6,
     borderRadius: radius.pill,
@@ -33,4 +34,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
   },
-});
+}));

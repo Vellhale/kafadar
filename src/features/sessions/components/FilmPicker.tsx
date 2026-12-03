@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, KeyboardAvoidingContainer, TextField } from '@/components/ui';
@@ -10,7 +10,7 @@ import { formatTitleDetails, normalizeTitle } from '@/features/taste/format';
 import { useAddTitle, usePoolTitles, useTitleSearch } from '@/features/taste/queries';
 import { toUserMessage } from '@/lib/errors';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import type { SessionFilm } from '../api';
 
@@ -22,6 +22,8 @@ type FilmPickerProps = {
 
 /** Oturumun filmi: popüler filmlerden seç, katalogda ara ya da katalogda yoksa ekle. */
 export function FilmPicker({ visible, onSelect, onClose }: FilmPickerProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const typed = query.trim();
@@ -95,7 +97,7 @@ export function FilmPicker({ visible, onSelect, onClose }: FilmPickerProps) {
             renderItem={({ item }) => <FilmRow film={item} onPress={() => choose(item)} />}
             ListEmptyComponent={
               loading ? (
-                <ActivityIndicator color={colors.accent} style={styles.loader} />
+                <ActivityIndicator color={colors.accentText} style={styles.loader} />
               ) : searching ? (
                 <AppText tone="muted">“{term}” katalogda yok.</AppText>
               ) : undefined
@@ -110,9 +112,9 @@ export function FilmPicker({ visible, onSelect, onClose }: FilmPickerProps) {
                     accessibilityLabel={`${typed} filmini kataloğa ekle`}
                     style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
                     {add.isPending ? (
-                      <ActivityIndicator color={colors.accent} />
+                      <ActivityIndicator color={colors.accentText} />
                     ) : (
-                      <Ionicons name="add-circle-outline" size={22} color={colors.accent} />
+                      <Ionicons name="add-circle-outline" size={22} color={colors.accentText} />
                     )}
                     <View style={styles.rowText}>
                       <AppText variant="bodyStrong">“{typed}” filmini ekle</AppText>
@@ -133,6 +135,8 @@ export function FilmPicker({ visible, onSelect, onClose }: FilmPickerProps) {
 }
 
 function FilmRow({ film, onPress }: { film: SessionFilm; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const details = formatTitleDetails(film);
   return (
     <Pressable
@@ -156,7 +160,7 @@ function FilmRow({ film, onPress }: { film: SessionFilm; onPress: () => void }) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
@@ -217,4 +221,4 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: colors.border,
   },
-});
+}));

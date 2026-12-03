@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ActionSheet, AppText, Button, Chip, LoadingView, Screen } from '@/components/ui';
 import { formatDate } from '@/lib/dates';
 import { toUserMessage } from '@/lib/errors';
 import { useNow } from '@/lib/useNow';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { MEMBERSHIPS } from '../catalog';
 import { SimulationNotice } from '../components/SimulationNotice';
@@ -22,6 +22,8 @@ const METHOD_LABELS = { google_play: 'Google Play', card: 'Kart · iyzico' } as 
 
 /** Simüle üyeliğin ayrıntıları: yenilemeyi aç / kapat, planı değiştir, simülasyonu sıfırla */
 export function ManageMembershipScreen({ onChangePlan }: ManageMembershipScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const entitlements = useEntitlements();
   const membership = useActiveMembership();
   const now = useNow(60_000);
@@ -82,7 +84,7 @@ export function ManageMembershipScreen({ onChangePlan }: ManageMembershipScreenP
       ) : (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Ionicons name="diamond-outline" size={28} color={colors.accent} />
+            <Ionicons name="diamond-outline" size={28} color={colors.accentText} />
           </View>
           <AppText variant="heading" align="center">
             Aktif bir üyeliğin yok
@@ -146,6 +148,7 @@ export function ManageMembershipScreen({ onChangePlan }: ManageMembershipScreenP
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <AppText tone="muted">{label}</AppText>
@@ -154,7 +157,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     gap: spacing.sm,
     padding: spacing.lg,
@@ -196,4 +199,4 @@ const styles = StyleSheet.create({
   reset: {
     alignSelf: 'center',
   },
-});
+}));

@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { MEMBERSHIPS } from '../catalog';
 import { useClubAllowance } from '../queries';
@@ -14,6 +14,8 @@ type ClubLimitNoticeProps = {
 
 /** Kulüp sınırına gelince: reklamla bir hak daha ya da Plus / VIP */
 export function ClubLimitNotice({ onWatchAd, onSeePlans }: ClubLimitNoticeProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const { limit, canEarnWithAd } = useClubAllowance();
   const plans = `Plus ile ${MEMBERSHIPS.plus.clubLimit}, VIP ile sınırsız kulübe üye olabilirsin`;
 
@@ -21,7 +23,7 @@ export function ClubLimitNotice({ onWatchAd, onSeePlans }: ClubLimitNoticeProps)
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.icon}>
-          <Ionicons name="lock-closed" size={18} color={colors.accent} />
+          <Ionicons name="lock-closed" size={18} color={colors.accentText} />
         </View>
         <View style={styles.text}>
           <AppText variant="bodyStrong">
@@ -42,13 +44,11 @@ export function ClubLimitNotice({ onWatchAd, onSeePlans }: ClubLimitNoticeProps)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 181, 68, 0.35)',
     backgroundColor: colors.surface,
   },
   header: {
@@ -72,4 +72,4 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-});
+}));

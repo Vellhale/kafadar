@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
 
 import { OnboardingHeader } from '@/features/onboarding/components/OnboardingHeader';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 export default function OnboardingLayout() {
+  const colors = useColors();
   return (
     <Stack
       screenOptions={{

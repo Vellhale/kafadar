@@ -1,29 +1,55 @@
+import { Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, useMemo, useState } from 'react';
 
-import { ErrorView } from '@/components/ui';
+import { CelebrationHost, ErrorView } from '@/components/ui';
 import { signOut } from '@/features/auth/api';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { useMyProfile } from '@/features/profile/queries';
 import { toUserMessage } from '@/lib/errors';
 import { queryClient } from '@/lib/queryClient';
-import { colors, navigationTheme } from '@/theme';
+import { AppThemeProvider, navigationThemeFor, useColors, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ThemeProvider value={navigationTheme}>
-          <StatusBar style="light" />
-          <RootNavigator />
-        </ThemeProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    <AppThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <ThemedApp />
+        </AuthProvider>
+      </QueryClientProvider>
+    </AppThemeProvider>
+  );
+}
+
+/** Gezinme teması, durum çubuğu ve pencere zemini seçili görünümü izler */
+function ThemedApp() {
+  const { scheme, colors } = useTheme();
+  // Başlık yazı tipi; yüklenemezse (ör. bozuk önbellek) uygulama sistem yazı tipiyle açılır
+  const [fontsLoaded, fontError] = useFonts({ Nunito_800ExtraBold, Nunito_900Black });
+  const navigationTheme = useMemo(() => navigationThemeFor(scheme, colors), [scheme, colors]);
+
+  // Ekranlar arası geçişte ve klavye açılırken arkadan görünen pencere zemini
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+  }, [colors.background]);
+
+  // Açılış ekranı bu sırada görünür: yazı tipi gelmeden çizilen başlıklar bir an sistem yazı tipiyle görünmesin
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <ThemeProvider value={navigationTheme}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <RootNavigator />
+      <CelebrationHost />
+    </ThemeProvider>
   );
 }
 
@@ -35,6 +61,7 @@ export default function RootLayout() {
  * Erişilemeyen bir rotaya gidilirse kullanıcı `home` adresine yönlendirilir.
  */
 function RootNavigator() {
+  const colors = useColors();
   const { session, isLoading, passwordRecovery } = useAuth();
   const profile = useMyProfile();
   const [bootstrapped, setBootstrapped] = useState(false);

@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -29,6 +29,8 @@ type ActionSheetProps = {
  * ve web'de çalışmadığı için uzun listeler ve onaylar bununla sorulur.
  */
 export function ActionSheet({ visible, title, message, options, onClose, cancelLabel = 'Vazgeç' }: ActionSheetProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
 
   return (
@@ -87,7 +89,7 @@ export function ActionSheet({ visible, title, message, options, onClose, cancelL
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -134,4 +136,4 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     borderRadius: 0,
   },
-});
+}));

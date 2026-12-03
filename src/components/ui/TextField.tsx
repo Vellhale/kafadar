@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, radius, spacing, typography, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -12,11 +12,13 @@ type TextFieldProps = TextInputProps & {
 };
 
 export function TextField({ label, error, hint, style, onFocus, onBlur, ...rest }: TextFieldProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.container}>
-      <AppText variant="caption" tone="muted">
+      <AppText variant="caption" tone="muted" style={styles.label}>
         {label}
       </AppText>
       <TextInput
@@ -48,7 +50,7 @@ export function TextField({ label, error, hint, style, onFocus, onBlur, ...rest 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     gap: spacing.xs + 2,
   },
@@ -59,9 +61,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    // Dolgulu alan: kenarlık yalnızca odakta ve hatada görünür
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    backgroundColor: colors.fill,
+  },
+  label: {
+    fontWeight: '600',
+    marginLeft: spacing.xs,
   },
   focused: {
     borderColor: colors.accent,
@@ -69,4 +76,4 @@ const styles = StyleSheet.create({
   errored: {
     borderColor: colors.danger,
   },
-});
+}));

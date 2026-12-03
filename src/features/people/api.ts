@@ -65,3 +65,16 @@ export async function fetchPerson(personId: string): Promise<PersonProfile | nul
     clubs: memberships.data.flatMap((row) => (row.clubs ? [row.clubs] : [])),
   };
 }
+
+export type SharedFavorite = {
+  id: number;
+  title: string;
+  poster_url: string | null;
+};
+
+/** İki tarafın da 4 ve üzeri puan verdiği başlıklar; karşı tarafın puanı dönmez (get_shared_favorites) */
+export async function fetchSharedFavorites(personId: string): Promise<SharedFavorite[]> {
+  const { data, error } = await supabase.rpc('get_shared_favorites', { p_user_id: personId });
+  if (error) throw error;
+  return data.map((row) => ({ id: row.id, title: row.title, poster_url: row.poster_url }));
+}

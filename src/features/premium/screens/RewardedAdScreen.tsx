@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, ErrorView, LoadingView, Screen } from '@/components/ui';
 import { AD_REWARD_CLUB_BONUS, BASE_CLUB_LIMIT } from '@/features/clubs/constants';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { MEMBERSHIPS } from '../catalog';
 import { MockRewardedAd } from '../components/MockRewardedAd';
@@ -64,6 +64,8 @@ type OutcomeProps = {
 };
 
 function Outcome({ icon, title, body, primary, secondary }: OutcomeProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Screen
       contentStyle={styles.center}
@@ -74,7 +76,7 @@ function Outcome({ icon, title, body, primary, secondary }: OutcomeProps) {
         </>
       }>
       <View style={styles.icon}>
-        <Ionicons name={icon} size={30} color={colors.accent} />
+        <Ionicons name={icon} size={30} color={colors.accentText} />
       </View>
       <AppText variant="title" align="center">
         {title}
@@ -86,7 +88,7 @@ function Outcome({ icon, title, body, primary, secondary }: OutcomeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -100,4 +102,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft,
     marginBottom: spacing.sm,
   },
-});
+}));

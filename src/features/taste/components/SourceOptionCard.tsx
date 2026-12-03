@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText, Badge } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 type SourceOptionCardProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
@@ -14,6 +14,8 @@ type SourceOptionCardProps = {
 };
 
 export function SourceOptionCard({ icon, title, description, badge, onPress }: SourceOptionCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -22,7 +24,7 @@ export function SourceOptionCard({ icon, title, description, badge, onPress }: S
       accessibilityHint={description}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={24} color={colors.accent} />
+        <Ionicons name={icon} size={24} color={colors.accentText} />
       </View>
       <View style={styles.text}>
         <View style={styles.titleRow}>
@@ -38,7 +40,7 @@ export function SourceOptionCard({ icon, title, description, badge, onPress }: S
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -71,4 +73,4 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-});
+}));

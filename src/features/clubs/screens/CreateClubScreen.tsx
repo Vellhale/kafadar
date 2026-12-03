@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, Screen, TextField } from '@/components/ui';
 import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
 import { useClubAllowance } from '@/features/premium/queries';
 import { isErrorKey, toUserMessage } from '@/lib/errors';
 import { fieldErrors } from '@/lib/validation';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { ClubCover } from '../components/ClubCover';
 import { MAX_CLUB_MEMBERS, MIN_ACTIVE_MEMBERS } from '../constants';
@@ -21,6 +21,8 @@ type CreateClubScreenProps = {
 };
 
 export function CreateClubScreen({ onCreated, onWatchAd, onSeePlans }: CreateClubScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const create = useCreateClub();
   const allowance = useClubAllowance();
   const [values, setValues] = useState<CreateClubValues>({ name: '', description: '' });
@@ -52,10 +54,10 @@ export function CreateClubScreen({ onCreated, onWatchAd, onSeePlans }: CreateClu
       }>
       <ClubCover name={values.name.trim() || 'Yeni kulüp'} height={128} style={styles.preview}>
         <View style={styles.previewText}>
-          <AppText variant="heading" numberOfLines={1}>
+          <AppText variant="heading" tone="ink" numberOfLines={1}>
             {values.name.trim() || 'Kulübünün adı'}
           </AppText>
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption" tone="inkMuted">
             1/{MAX_CLUB_MEMBERS} üye · kurucu sensin
           </AppText>
         </View>
@@ -97,7 +99,7 @@ export function CreateClubScreen({ onCreated, onWatchAd, onSeePlans }: CreateClu
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   preview: {
     borderRadius: radius.lg + 4,
     justifyContent: 'flex-end',
@@ -120,4 +122,4 @@ const styles = StyleSheet.create({
   infoText: {
     flex: 1,
   },
-});
+}));

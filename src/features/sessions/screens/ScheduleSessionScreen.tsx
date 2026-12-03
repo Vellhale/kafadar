@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { AppText, Button, ChoiceChip, Screen, TextField } from '@/components/ui';
 import { Poster } from '@/features/taste/components/Poster';
 import { formatTitleDetails } from '@/features/taste/format';
 import { toUserMessage } from '@/lib/errors';
 import { useNow } from '@/lib/useNow';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import type { SessionFilm } from '../api';
 import { FilmPicker } from '../components/FilmPicker';
@@ -22,6 +22,8 @@ type ScheduleSessionScreenProps = {
 };
 
 export function ScheduleSessionScreen({ clubId, onScheduled }: ScheduleSessionScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const now = useNow(60_000);
   const schedule = useScheduleSession();
   const [dayStart, setDayStart] = useState<number | null>(null);
@@ -114,7 +116,7 @@ export function ScheduleSessionScreen({ clubId, onScheduled }: ScheduleSessionSc
             accessibilityRole="button"
             accessibilityLabel="Film seç"
             style={({ pressed }) => [styles.filmCard, styles.filmEmpty, pressed && styles.pressed]}>
-            <Ionicons name="film-outline" size={24} color={colors.accent} />
+            <Ionicons name="film-outline" size={24} color={colors.accentText} />
             <View style={styles.filmText}>
               <AppText variant="bodyStrong">Film seç</AppText>
               <AppText variant="caption" tone="muted">
@@ -186,6 +188,7 @@ export function ScheduleSessionScreen({ clubId, onScheduled }: ScheduleSessionSc
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <AppText variant="overline" tone="muted">
@@ -196,7 +199,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   summary: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -252,4 +255,4 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
-});
+}));

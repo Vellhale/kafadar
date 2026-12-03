@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, Screen, TextField } from '@/components/ui';
 import { toUserMessage } from '@/lib/errors';
 import { fieldErrors } from '@/lib/validation';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 import { requestPasswordReset, signOutLocally, updatePassword, verifyRecoveryCode } from '../api';
 import { useAuth } from '../AuthProvider';
@@ -23,6 +23,7 @@ type ForgotPasswordScreenProps = {
  * giriş yapmış olur ve kök yönlendirici onu uygulamaya götürür.
  */
 export function ForgotPasswordScreen({ initialEmail = '', onCancel }: ForgotPasswordScreenProps) {
+  const styles = useStyles();
   const { passwordRecovery } = useAuth();
   const [email, setEmail] = useState(initialEmail);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -176,6 +177,7 @@ export function ForgotPasswordScreen({ initialEmail = '', onCancel }: ForgotPass
 }
 
 function ErrorBox({ message }: { message: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.errorBox}>
       <AppText variant="caption" tone="danger">
@@ -185,7 +187,7 @@ function ErrorBox({ message }: { message: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: {
     gap: spacing.sm,
     marginBottom: spacing.sm,
@@ -198,8 +200,8 @@ const styles = StyleSheet.create({
   errorBox: {
     padding: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(242, 109, 109, 0.1)',
+    backgroundColor: colors.dangerSoft,
     borderWidth: 1,
     borderColor: colors.danger,
   },
-});
+}));

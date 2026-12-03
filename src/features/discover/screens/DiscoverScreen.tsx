@@ -1,9 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { AppText, Avatar, Button, Screen } from '@/components/ui';
+import {
+  Appear,
+  AppText,
+  Avatar,
+  Button,
+  CardSkeleton,
+  PressableScale,
+  Screen,
+  ScreenHeader,
+  SectionHeader,
+  useTabBarInset,
+} from '@/components/ui';
 import { ClubFeedCard } from '@/features/clubs/components/ClubFeedCard';
-import { useClubRecommendations, useJoinClub } from '@/features/clubs/queries';
+import { useClubRecommendations, useJoinClub, useMyClubs } from '@/features/clubs/queries';
 import { PersonBubble } from '@/features/people/components/PersonBubble';
 import { useSimilarPeople } from '@/features/people/queries';
 import { PRIVATE_CLUBS } from '@/features/premium/catalog';
@@ -11,13 +22,17 @@ import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
 import { PrivateClubCard } from '@/features/premium/components/PrivateClubCard';
 import { useEntitlements } from '@/features/premium/queries';
 import { useMyProfile } from '@/features/profile/queries';
+import { NextSessionHero } from '@/features/sessions/components/NextSessionHero';
+import { useMyNextSession } from '@/features/sessions/queries';
 import { avatarUrl } from '@/lib/avatars';
 import { isErrorKey, toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { firstName } from '@/lib/text';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 type DiscoverScreenProps = {
   onOpenClub: (clubId: string) => void;
   onOpenPerson: (userId: string) => void;
+  onJoinSession: (clubId: string, sessionId: string) => void;
   onCreateClub: () => void;
   onOpenProfile: () => void;
   onOpenPrivateClub: (clubId: string) => void;
@@ -29,22 +44,30 @@ type DiscoverScreenProps = {
 export function DiscoverScreen({
   onOpenClub,
   onOpenPerson,
+  onJoinSession,
   onCreateClub,
   onOpenProfile,
   onOpenPrivateClub,
   onWatchAd,
   onSeePlans,
 }: DiscoverScreenProps) {
+  const tabBarInset = useTabBarInset();
+  const colors = useColors();
+  const styles = useStyles();
   const profile = useMyProfile();
   const clubs = useClubRecommendations();
   const people = useSimilarPeople();
   const join = useJoinClub();
   const entitlements = useEntitlements();
+  const myClubs = useMyClubs();
+  const nextSession = useMyNextSession(myClubs.data?.map((club) => club.id));
+  const upcoming = nextSession.data;
   const me = profile.data;
 
   const refresh = () => {
     void clubs.refetch();
     void people.refetch();
+    void nextSession.refetch();
   };
 
   return (
@@ -52,22 +75,49 @@ export function DiscoverScreen({
       <Screen
         scroll
         edges={['top']}
-        contentStyle={styles.content}
+        contentStyle={[styles.content, { paddingBottom: tabBarInset }]}
         refreshing={clubs.isRefetching || people.isRefetching}
         onRefresh={refresh}>
-        <View style={styles.topBar}>
-          <AppText variant="title">
-            kafadar
-            <AppText variant="title" tone="accent">
-              .
-            </AppText>
-          </AppText>
-          {me ? (
-            <Pressable onPress={onOpenProfile} accessibilityRole="button" accessibilityLabel="Profilim">
-              <Avatar name={me.display_name ?? me.username ?? '?'} seed={me.id} uri={avatarUrl(me.avatar_path)} size={36} />
-            </Pressable>
-          ) : null}
-        </View>
+        <ScreenHeader
+          title="Keşfet"
+          eyebrow={me ? `Merhaba, ${firstName(me.display_name, me.username)}` : undefined}
+          trailing={
+            <>
+              <PressableScale
+                onPress={onCreateClub}
+                accessibilityRole="button"
+                accessibilityLabel="Kulüp kur"
+                hitSlop={4}
+                style={styles.headerButton}>
+                <Ionicons name="add" size={24} color={colors.accentText} />
+              </PressableScale>
+              {me ? (
+                <PressableScale
+                  onPress={onOpenProfile}
+                  accessibilityRole="button"
+                  accessibilityLabel="Profilim"
+                  hitSlop={4}>
+                  <Avatar
+                    name={me.display_name ?? me.username ?? '?'}
+                    seed={me.id}
+                    uri={avatarUrl(me.avatar_path)}
+                    size={38}
+                  />
+                </PressableScale>
+              ) : null}
+            </>
+          }
+        />
+
+        {upcoming ? (
+          <Appear>
+            <NextSessionHero
+              session={upcoming}
+              onJoin={() => onJoinSession(upcoming.clubId, upcoming.id)}
+              onOpenClub={() => onOpenClub(upcoming.clubId)}
+            />
+          </Appear>
+        ) : null}
 
         {people.data && people.data.length > 0 ? (
           <View style={styles.section}>
@@ -77,8 +127,10 @@ export function DiscoverScreen({
               showsHorizontalScrollIndicator={false}
               style={styles.bleed}
               contentContainerStyle={styles.stories}>
-              {people.data.map((person) => (
-                <PersonBubble key={person.id} person={person} onPress={() => onOpenPerson(person.id)} />
+              {people.data.map((person, index) => (
+                <Appear key={person.id} index={index}>
+                  <PersonBubble person={person} onPress={() => onOpenPerson(person.id)} />
+                </Appear>
               ))}
             </ScrollView>
           </View>
@@ -106,7 +158,10 @@ export function DiscoverScreen({
           ) : null}
 
           {clubs.isPending ? (
-            <ActivityIndicator color={colors.accent} style={styles.loader} />
+            <>
+              <CardSkeleton />
+              <CardSkeleton />
+            </>
           ) : clubs.isError ? (
             <View style={styles.empty}>
               <AppText tone="danger">{toUserMessage(clubs.error)}</AppText>
@@ -119,14 +174,19 @@ export function DiscoverScreen({
               <Button title="Kulüp kur" onPress={onCreateClub} />
             </View>
           ) : (
-            clubs.data.map((club) => (
-              <ClubFeedCard
-                key={club.id}
-                club={club}
-                onPress={() => onOpenClub(club.id)}
-                joining={join.isPending && join.variables === club.id}
-                onJoin={() => join.mutate(club.id, { onSuccess: () => onOpenClub(club.id) })}
-              />
+            clubs.data.map((club, index) => (
+              <Appear key={club.id} index={index}>
+                <ClubFeedCard
+                  club={club}
+                  onPress={() => onOpenClub(club.id)}
+                  joining={join.isPending && join.variables === club.id}
+                  onJoin={() =>
+                    join.mutate(club.id, {
+                      onSuccess: () => onOpenClub(club.id),
+                    })
+                  }
+                />
+              </Appear>
             ))
           )}
         </View>
@@ -152,84 +212,41 @@ export function DiscoverScreen({
           </ScrollView>
         </View>
       </Screen>
-
-      <Pressable
-        onPress={onCreateClub}
-        accessibilityRole="button"
-        accessibilityLabel="Kulüp kur"
-        style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}>
-        <Ionicons name="add" size={28} color={colors.onAccent} />
-      </Pressable>
     </View>
   );
 }
 
-function SectionHeader({ title, caption }: { title: string; caption: string }) {
-  return (
-    <View style={styles.sectionHeader}>
-      <AppText variant="heading">{title}</AppText>
-      <AppText variant="caption" tone="muted">
-        {caption}
-      </AppText>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
   },
-  // Son kart "Kulüp kur" butonunun arkasında kalmasın
+  // Son kart yüzen sekme çubuğunun arkasında kalmasın; bölümler arası boşluk, bölüm içinden belirgin büyük
   content: {
-    paddingBottom: 96,
+    gap: spacing.xxl,
   },
-  topBar: {
-    flexDirection: 'row',
+  headerButton: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.pill,
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    backgroundColor: colors.fill,
   },
   section: {
-    gap: spacing.md,
-  },
-  sectionHeader: {
-    gap: 2,
+    gap: spacing.lg,
   },
   bleed: {
     marginHorizontal: -spacing.xl,
   },
   stories: {
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingHorizontal: spacing.xl,
-  },
-  loader: {
-    marginTop: spacing.xl,
   },
   empty: {
     gap: spacing.md,
     padding: spacing.xl,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.xl,
     backgroundColor: colors.surface,
   },
-  fab: {
-    position: 'absolute',
-    right: spacing.xl,
-    bottom: spacing.xl,
-    width: 56,
-    height: 56,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accent,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-  },
-  fabPressed: {
-    backgroundColor: colors.accentPressed,
-  },
-});
+}));

@@ -905,6 +905,17 @@ export type Database = {
           user_id: string;
         }[];
       };
+      get_shared_favorites: {
+        Args: { p_limit?: number; p_user_id: string };
+        Returns: {
+          id: number;
+          kind: Database["public"]["Enums"]["title_kind"];
+          original_title: string;
+          poster_url: string;
+          release_year: number;
+          title: string;
+        }[];
+      };
       get_similar_people: {
         Args: { p_limit?: number };
         Returns: {

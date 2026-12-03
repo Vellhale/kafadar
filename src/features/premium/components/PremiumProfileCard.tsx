@@ -1,12 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/ui';
+import { AppText, PressableScale } from '@/components/ui';
 import { formatDate } from '@/lib/dates';
-import { colors, radius, spacing } from '@/theme';
+import { pastels, radius, spacing } from '@/theme';
 
 import { MEMBERSHIPS } from '../catalog';
 import { useActiveMembership } from '../queries';
+
+// Tereyağı sarısı: uygulamanın vurgu rengiyle aynı aileden
+const BANNER = pastels[3];
 
 type PremiumProfileCardProps = {
   onOpenPremium: () => void;
@@ -25,22 +29,26 @@ export function PremiumProfileCard({ onOpenPremium, onManageMembership }: Premiu
     : 'Daha fazla kulüp, ayrıntılı uyum raporu ve öne çıkma';
 
   return (
-    <Pressable
+    <PressableScale
       onPress={membership ? onManageMembership : onOpenPremium}
+      pressedScale={0.98}
       accessibilityRole="button"
-      accessibilityLabel={title}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <View style={styles.icon}>
-        <Ionicons name="diamond" size={20} color={colors.onAccent} />
-      </View>
-      <View style={styles.text}>
-        <AppText variant="bodyStrong">{title}</AppText>
-        <AppText variant="caption" tone="muted">
-          {caption}
-        </AppText>
-      </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.textSubtle} />
-    </Pressable>
+      accessibilityLabel={`${title}. ${caption}`}>
+      <LinearGradient colors={[BANNER.from, BANNER.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+        <Ionicons name="diamond" size={120} color={BANNER.ink} style={styles.motif} />
+        <View style={styles.text}>
+          <AppText variant="heading" style={styles.title}>
+            {title}
+          </AppText>
+          <AppText variant="subhead" style={styles.caption}>
+            {caption}
+          </AppText>
+        </View>
+        <View style={styles.chevron}>
+          <Ionicons name="chevron-forward" size={18} color={BANNER.ink} />
+        </View>
+      </LinearGradient>
+    </PressableScale>
   );
 }
 
@@ -49,25 +57,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(245, 181, 68, 0.35)',
-    backgroundColor: colors.surface,
+    padding: spacing.xl - 4,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
   },
-  pressed: {
-    backgroundColor: colors.surfaceRaised,
-  },
-  icon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accent,
+  motif: {
+    position: 'absolute',
+    right: -18,
+    bottom: -34,
+    opacity: 0.1,
+    transform: [{ rotate: '-14deg' }],
   },
   text: {
     flex: 1,
     gap: 2,
+  },
+  title: {
+    color: BANNER.ink,
+  },
+  caption: {
+    color: BANNER.inkMuted,
+    fontWeight: '500',
+  },
+  chevron: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
   },
 });

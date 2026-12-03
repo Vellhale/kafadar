@@ -1,19 +1,30 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
-import { ActionSheet, AppText, Avatar, Button, Chip, ErrorView, LoadingView, Screen } from '@/components/ui';
+import {
+  ActionSheet,
+  AppText,
+  Avatar,
+  Button,
+  Chip,
+  ErrorView,
+  LoadingView,
+  Screen,
+  SectionHeader,
+} from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { ClubListItem } from '@/features/clubs/components/ClubListItem';
 import { useBlockUser, useIsBlocked, useReport, useUnblockUser } from '@/features/moderation/queries';
 import { blockSheet, reportSheet, type SheetContent } from '@/features/moderation/sheets';
 import { compatibilityPercent } from '@/features/taste/compatibility';
+import { Poster } from '@/features/taste/components/Poster';
 import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
 import { firstName } from '@/lib/text';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
-import { usePerson } from '../queries';
+import { usePerson, useSharedFavorites } from '../queries';
 
 type PersonScreenProps = {
   personId: string;
@@ -21,8 +32,10 @@ type PersonScreenProps = {
 };
 
 export function PersonScreen({ personId, onOpenClub }: PersonScreenProps) {
+  const styles = useStyles();
   const userId = useUserId();
   const person = usePerson(personId);
+  const shared = useSharedFavorites(personId);
   const blocked = useIsBlocked(personId);
   const block = useBlockUser();
   const unblock = useUnblockUser();
@@ -82,10 +95,24 @@ export function PersonScreen({ personId, onOpenClub }: PersonScreenProps) {
         ) : null}
       </View>
 
+      {shared.data && shared.data.length > 0 ? (
+        <View style={styles.section}>
+          <SectionHeader title="İkinizin de sevdiği filmler" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.posters}>
+            {shared.data.map((title) => (
+              <View key={title.id} style={styles.posterItem}>
+                <Poster title={title} width={96} />
+                <AppText variant="caption" numberOfLines={2} style={styles.posterTitle}>
+                  {title.title}
+                </AppText>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
       <View style={styles.section}>
-        <AppText variant="overline" tone="muted">
-          Kulüpleri
-        </AppText>
+        <SectionHeader title="Kulüpleri" />
         {data.clubs.length === 0 ? (
           <AppText tone="subtle">Henüz bir kulübe katılmadı.</AppText>
         ) : (
@@ -150,6 +177,8 @@ type SafetyActionProps = {
 };
 
 function SafetyAction({ icon, label, destructive = false, onPress }: SafetyActionProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const color = destructive ? colors.danger : colors.text;
   return (
     <Pressable
@@ -164,7 +193,21 @@ function SafetyAction({ icon, label, destructive = false, onPress }: SafetyActio
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
+  bleed: {
+    marginHorizontal: -spacing.xl,
+  },
+  posters: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+  },
+  posterItem: {
+    width: 96,
+    gap: spacing.xs + 2,
+  },
+  posterTitle: {
+    fontWeight: '600',
+  },
   header: {
     alignItems: 'center',
     gap: spacing.md,
@@ -190,4 +233,4 @@ const styles = StyleSheet.create({
   pressed: {
     backgroundColor: colors.surfaceRaised,
   },
-});
+}));

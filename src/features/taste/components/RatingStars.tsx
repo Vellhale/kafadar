@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 type RatingStarsProps = {
   value: number | null;
@@ -25,6 +25,7 @@ export function formatRating(value: number): string {
  * böylece yarım yıldızlar küçük hedeflere bölünmez.
  */
 export function RatingStars({ value, onChange, label, size = 32 }: RatingStarsProps) {
+  const colors = useColors();
   const [preview, setPreview] = useState<number | null>(null);
   const width = size * STARS.length + GAP * (STARS.length - 1);
   const shown = preview ?? value;

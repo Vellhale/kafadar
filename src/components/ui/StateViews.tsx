@@ -1,14 +1,16 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing, useColors } from '@/theme';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
 
 export function LoadingView({ label }: { label?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.accent} size="large" />
+      <ActivityIndicator color={colors.accentText} size="large" />
       {label ? (
         <AppText tone="muted" align="center">
           {label}
@@ -25,9 +27,10 @@ type ErrorViewProps = {
 };
 
 export function ErrorView({ message, onRetry, secondaryAction }: ErrorViewProps) {
+  const styles = useStyles();
   return (
     <View style={styles.center}>
-      <AppText variant="heading" align="center">
+      <AppText variant="title2" align="center">
         Bir sorun oluştu
       </AppText>
       <AppText tone="muted" align="center">
@@ -43,7 +46,7 @@ export function ErrorView({ message, onRetry, secondaryAction }: ErrorViewProps)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: {
     flex: 1,
     alignItems: 'center',
@@ -57,4 +60,4 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.md,
   },
-});
+}));

@@ -49,6 +49,38 @@ export async function fetchUpcomingSession(clubId: string): Promise<ClubSession 
   return sessions.find((session) => sessionEnd(session.startsAt, session.durationMinutes) > now) ?? null;
 }
 
+export type MyNextSession = ClubSession & { clubName: string };
+
+/** Üyesi olunan kulüplerdeki en yakın (yaklaşan ya da süren) oturum; Keşfet'in başındaki kart için. */
+export async function fetchMyNextSession(clubIds: string[]): Promise<MyNextSession | null> {
+  if (clubIds.length === 0) return null;
+  const now = Date.now();
+  const { data, error } = await supabase
+    .from('club_sessions')
+    .select(
+      'id, club_id, starts_at, duration_minutes, topic, created_by, club:clubs(name), film:titles(id, title, original_title, release_year, poster_url, kind)',
+    )
+    .in('club_id', clubIds)
+    .in('status', ['scheduled', 'live'])
+    .gte('starts_at', new Date(now - LONGEST_SESSION_MS).toISOString())
+    .order('starts_at', { ascending: true })
+    .limit(clubIds.length * 3);
+  if (error) throw error;
+
+  const next = data.find((row) => sessionEnd(parseTimestamp(row.starts_at), row.duration_minutes) > now);
+  if (!next) return null;
+  return {
+    id: next.id,
+    clubId: next.club_id,
+    startsAt: parseTimestamp(next.starts_at),
+    durationMinutes: next.duration_minutes,
+    topic: next.topic,
+    film: next.film,
+    createdBy: next.created_by,
+    clubName: next.club?.name ?? 'Kulüp',
+  };
+}
+
 export type ScheduleSessionInput = {
   clubId: string;
   startsAt: number;

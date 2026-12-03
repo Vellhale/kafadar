@@ -3,13 +3,14 @@ import { router, Stack, usePathname, type Href } from 'expo-router';
 import { useUpdatePrompt } from '@/features/app-update/useUpdatePrompt';
 import { usePushRegistration } from '@/features/notifications/queries';
 import { useNotificationTaps } from '@/features/notifications/useNotificationTaps';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 // Bildirimdeki adres sunucudan gelir (send_session_notifications: /club/<id>)
 const openNotificationUrl = (url: string) => router.push(url as Href);
 
 // Ana uygulama: alt sekmeler + üstlerine açılan sayfalar (kulüp, sohbet, kişi, düzenleme, premium).
 export default function AppLayout() {
+  const colors = useColors();
   const pathname = usePathname();
   usePushRegistration();
   useNotificationTaps(openNotificationUrl);
@@ -22,7 +23,7 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: colors.background },
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontWeight: '600', fontSize: 17 },
         headerShadowVisible: false,
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

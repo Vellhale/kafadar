@@ -4,11 +4,19 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { upsertRating } from '@/features/taste/api';
 import { tasteKeys } from '@/features/taste/queries';
 
-import { cancelSession, fetchSessionWatchers, fetchUpcomingSession, fetchVoiceAccess, scheduleSession } from './api';
+import {
+  cancelSession,
+  fetchMyNextSession,
+  fetchSessionWatchers,
+  fetchUpcomingSession,
+  fetchVoiceAccess,
+  scheduleSession,
+} from './api';
 
 export const sessionKeys = {
   all: (userId: string) => ['sessions', userId] as const,
   upcoming: (userId: string, clubId: string) => ['sessions', userId, clubId, 'upcoming'] as const,
+  next: (userId: string, clubIds: string[]) => ['sessions', userId, 'next', clubIds] as const,
   watchers: (userId: string, sessionId: string) => ['sessions', userId, 'watchers', sessionId] as const,
   voice: (userId: string, sessionId: string) => ['sessions', userId, 'voice', sessionId] as const,
 };
@@ -32,6 +40,17 @@ export function useUpcomingSession(clubId: string, { enabled = true }: { enabled
   return useQuery({
     queryKey: sessionKeys.upcoming(userId ?? '', clubId),
     queryFn: userId && enabled ? () => fetchUpcomingSession(clubId) : skipToken,
+  });
+}
+
+/** Üyesi olunan kulüplerdeki en yakın oturum; kulüp listesi gelene kadar beklenir */
+export function useMyNextSession(clubIds: string[] | undefined) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: sessionKeys.next(userId ?? '', clubIds ?? []),
+    queryFn: userId && clubIds && clubIds.length > 0 ? () => fetchMyNextSession(clubIds) : skipToken,
+    // Geri sayım cihaz saatinden çizilir; liste dakikada bir tazelenir (yeni planlanan oturum görünsün)
+    refetchInterval: 60_000,
   });
 }
 

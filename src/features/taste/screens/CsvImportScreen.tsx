@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, LoadingView, ProgressBar, Screen } from '@/components/ui';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import type { ImportSummary } from '../api';
 import { formatRating } from '../components/RatingStars';
@@ -50,6 +50,8 @@ type CsvImportScreenProps = {
 };
 
 export function CsvImportScreen({ source, onContinue }: CsvImportScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [error, setError] = useState<string | null>(null);
   const importRatings = useImportRatings();
@@ -210,7 +212,7 @@ function describeFileError(error: unknown): string {
   return 'Dosya okunamadı. Doğru dosyayı seçtiğinden emin ol.';
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   centered: {
     justifyContent: 'center',
   },
@@ -257,4 +259,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

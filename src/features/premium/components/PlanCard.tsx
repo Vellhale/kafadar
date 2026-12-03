@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText, Chip } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { MEMBERSHIPS, type BillingPeriod, type MembershipTier } from '../catalog';
 import { formatPlanPrice, formatPrice, monthlyEquivalent } from '../pricing';
@@ -19,6 +19,8 @@ type PlanCardProps = {
 
 /** Plus / VIP seçim kartı: fiyat, kulüp sınırı ve ayrıcalıklar */
 export function PlanCard({ tier, period, selected, current, onPress }: PlanCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const plan = MEMBERSHIPS[tier];
   const price = plan.prices[period];
 
@@ -40,7 +42,7 @@ export function PlanCard({ tier, period, selected, current, onPress }: PlanCardP
         <Ionicons
           name={selected ? 'radio-button-on' : 'radio-button-off'}
           size={22}
-          color={selected ? colors.accent : colors.textSubtle}
+          color={selected ? colors.accentText : colors.textSubtle}
         />
       </View>
 
@@ -65,7 +67,7 @@ export function PlanCard({ tier, period, selected, current, onPress }: PlanCardP
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
@@ -92,4 +94,4 @@ const styles = StyleSheet.create({
   perks: {
     gap: spacing.md,
   },
-});
+}));

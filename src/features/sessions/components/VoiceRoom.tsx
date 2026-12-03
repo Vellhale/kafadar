@@ -11,12 +11,12 @@ import {
 } from '@livekit/react-native';
 import { ConnectionState, type Participant } from 'livekit-client';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, PermissionsAndroid, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { AppText, Avatar } from '@/components/ui';
 import { firstName } from '@/lib/text';
 import { useNow } from '@/lib/useNow';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import type { VoiceAccess } from '../api';
 import { formatRemaining } from '../format';
@@ -34,6 +34,8 @@ type VoiceRoomProps = {
 };
 
 export default function VoiceRoom({ access, avatars, onLeave, onEnded }: VoiceRoomProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [ready, setReady] = useState(false);
   const [micAllowed, setMicAllowed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +72,7 @@ export default function VoiceRoom({ access, avatars, onLeave, onEnded }: VoiceRo
   if (!ready) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.accentText} />
         <AppText tone="muted">Ses hazırlanıyor…</AppText>
       </View>
     );
@@ -107,6 +109,8 @@ type RoomViewProps = {
 };
 
 function RoomView({ access, avatars, micAllowed, error, onLeave, onEnded }: RoomViewProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const now = useNow(1000);
   const connection = useConnectionState();
   const participants = useParticipants();
@@ -184,6 +188,8 @@ type ParticipantTileProps = {
 };
 
 function ParticipantTile({ participant, avatar, isLocal }: ParticipantTileProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const speaking = useIsSpeaking(participant);
   const name = participant.name || 'Kafadar';
   const label = firstName(name, null);
@@ -214,6 +220,8 @@ const CONNECTION_LABELS: Record<ConnectionState, string> = {
 };
 
 function ConnectionBadge({ state }: { state: ConnectionState }) {
+  const colors = useColors();
+  const styles = useStyles();
   const connected = state === ConnectionState.Connected;
   return (
     <View style={styles.badge}>
@@ -225,7 +233,7 @@ function ConnectionBadge({ state }: { state: ConnectionState }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: {
     flex: 1,
     alignItems: 'center',
@@ -325,4 +333,4 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.8,
   },
-});
+}));

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
-import { colors, radius, spacing, typography } from '@/theme';
+import { makeStyles, radius, spacing, typography, useColors } from '@/theme';
 
 import { MESSAGE_MAX_LENGTH } from '../constants';
 
@@ -16,6 +16,8 @@ type ChatComposerProps = {
 const COUNTER_THRESHOLD = 200;
 
 export function ChatComposer({ value, onChangeText, onSend }: ChatComposerProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const canSend = value.trim().length > 0;
   const remaining = MESSAGE_MAX_LENGTH - value.length;
 
@@ -51,7 +53,7 @@ export function ChatComposer({ value, onChangeText, onSend }: ChatComposerProps)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -95,4 +97,4 @@ const styles = StyleSheet.create({
   sendPressed: {
     backgroundColor: colors.accentPressed,
   },
-});
+}));

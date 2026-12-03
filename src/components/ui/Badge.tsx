@@ -1,6 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -10,6 +10,7 @@ type BadgeProps = {
 };
 
 export function Badge({ label, tone = 'accent' }: BadgeProps) {
+  const styles = useStyles();
   return (
     <View style={[styles.base, tone === 'accent' ? styles.accent : styles.muted]}>
       <AppText variant="overline" tone={tone === 'accent' ? 'accent' : 'muted'}>
@@ -19,20 +20,17 @@ export function Badge({ label, tone = 'accent' }: BadgeProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: {
     alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingHorizontal: spacing.md - 2,
+    paddingVertical: 4,
     borderRadius: radius.pill,
-    borderWidth: 1,
   },
   accent: {
     backgroundColor: colors.accentSoft,
-    borderColor: 'rgba(245, 181, 68, 0.35)',
   },
   muted: {
-    backgroundColor: colors.surfaceRaised,
-    borderColor: colors.border,
+    backgroundColor: colors.fill,
   },
-});
+}));

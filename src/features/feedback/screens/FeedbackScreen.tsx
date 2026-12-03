@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, Button, ChoiceChip, Screen, TextField } from '@/components/ui';
 import { toUserMessage } from '@/lib/errors';
 import { fieldErrors } from '@/lib/validation';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 import { useSendFeedback } from '../queries';
 import { FEEDBACK_CATEGORIES, FEEDBACK_MAX_LENGTH, feedbackSchema, type FeedbackCategory, type FeedbackValues } from '../schema';
@@ -15,6 +15,7 @@ type FeedbackScreenProps = {
 };
 
 export function FeedbackScreen({ onDone }: FeedbackScreenProps) {
+  const colors = useColors();
   const send = useSendFeedback();
   const [category, setCategory] = useState<FeedbackCategory | null>(null);
   const [body, setBody] = useState('');
@@ -24,7 +25,7 @@ export function FeedbackScreen({ onDone }: FeedbackScreenProps) {
     return (
       <Screen edges={['bottom']} footer={<Button title="Tamam" onPress={onDone} />}>
         <View style={styles.thanks}>
-          <Ionicons name="heart" size={44} color={colors.accent} />
+          <Ionicons name="heart" size={44} color={colors.accentText} />
           <AppText variant="title">Teşekkürler!</AppText>
           <AppText tone="muted" align="center">
             Mesajın bize ulaştı. Kafadar’ı birlikte daha iyi yapıyoruz.

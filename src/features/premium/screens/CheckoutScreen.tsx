@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, ErrorView, Screen } from '@/components/ui';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { findPrivateClub, MEMBERSHIPS } from '../catalog';
 import { SimulationNotice } from '../components/SimulationNotice';
@@ -35,6 +35,8 @@ const METHODS: { id: PaymentMethod; icon: ComponentProps<typeof Ionicons>['name'
 
 /** Sipariş özeti ve ödeme yöntemi; ödeme Faz 1'de simüle edilir, kart bilgisi istenmez. */
 export function CheckoutScreen({ item, onDone }: CheckoutScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const purchase = usePurchase();
   const [method, setMethod] = useState<PaymentMethod>('google_play');
   const summary = describePurchase(item);
@@ -95,7 +97,7 @@ export function CheckoutScreen({ item, onDone }: CheckoutScreenProps) {
               <Ionicons
                 name={selected ? 'radio-button-on' : 'radio-button-off'}
                 size={22}
-                color={selected ? colors.accent : colors.textSubtle}
+                color={selected ? colors.accentText : colors.textSubtle}
               />
             </Pressable>
           );
@@ -112,6 +114,8 @@ export function CheckoutScreen({ item, onDone }: CheckoutScreenProps) {
 }
 
 function PurchaseSuccess({ item, onDone }: CheckoutScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const { title, body } = successCopy(item);
   return (
     <Screen edges={['bottom']} footer={<Button title="Tamam" onPress={onDone} />} contentStyle={styles.success}>
@@ -151,7 +155,7 @@ function successCopy(item: PurchaseItem): { title: string; body: string } {
   }
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     gap: spacing.xs,
     padding: spacing.lg,
@@ -205,4 +209,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.accent,
   },
-});
+}));

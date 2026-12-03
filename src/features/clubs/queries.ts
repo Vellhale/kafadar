@@ -1,5 +1,6 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { celebrate } from '@/components/ui/Celebration';
 import { useUserId } from '@/features/auth/AuthProvider';
 
 import { createClub, fetchClub, fetchClubRecommendations, fetchMyClubs, joinClub, leaveClub } from './api';
@@ -45,7 +46,14 @@ function useInvalidateClubs() {
 
 export function useJoinClub() {
   const invalidate = useInvalidateClubs();
-  return useMutation({ mutationFn: joinClub, onSuccess: invalidate });
+  return useMutation({
+    mutationFn: joinClub,
+    onSuccess: () => {
+      // Bir kulübe katılmak uygulamanın en önemli anı: kısa bir kutlama
+      celebrate();
+      return invalidate();
+    },
+  });
 }
 
 export function useLeaveClub() {

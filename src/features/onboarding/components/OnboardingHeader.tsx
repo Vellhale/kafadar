@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui';
 import { signOut } from '@/features/auth/api';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { PROGRESS_STEPS, progressIndexForRoute } from '../steps';
 
@@ -15,6 +15,8 @@ type OnboardingHeaderProps = {
 };
 
 export function OnboardingHeader({ routeName, canGoBack, onBack }: OnboardingHeaderProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const current = progressIndexForRoute(routeName);
 
@@ -55,7 +57,7 @@ export function OnboardingHeader({ routeName, canGoBack, onBack }: OnboardingHea
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: {
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.sm,
@@ -87,4 +89,4 @@ const styles = StyleSheet.create({
   segmentActive: {
     backgroundColor: colors.accent,
   },
-});
+}));

@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ActionSheet, AppText, Button, Screen, TextField } from '@/components/ui';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { useDeleteAccount } from '../queries';
 
@@ -25,6 +25,8 @@ const DELETED: { icon: IconName; text: string }[] = [
 
 /** Hesabı kalıcı olarak silme: şifre yeniden istenir ve sunucuda doğrulanır. */
 export function DeleteAccountScreen({ onCancel }: DeleteAccountScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const deleteAccount = useDeleteAccount();
   const [password, setPassword] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -104,7 +106,7 @@ export function DeleteAccountScreen({ onCancel }: DeleteAccountScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: {
     gap: spacing.sm,
   },
@@ -114,7 +116,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(242, 109, 109, 0.12)',
+    backgroundColor: colors.dangerSoft,
   },
   list: {
     gap: spacing.md,
@@ -132,4 +134,4 @@ const styles = StyleSheet.create({
   rowText: {
     flex: 1,
   },
-});
+}));

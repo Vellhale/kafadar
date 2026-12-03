@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { useEntitlements } from '../queries';
 
@@ -13,6 +13,8 @@ type ClubUpgradeCardProps = {
 
 /** Kulüp sayfasında üyelere: kulübü premium'a yükselt ya da (simüle) yükseltmeyi gör */
 export function ClubUpgradeCard({ clubId, onPress }: ClubUpgradeCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const entitlements = useEntitlements();
   const upgraded = Boolean(entitlements.data?.clubUpgrades[clubId]);
 
@@ -38,7 +40,7 @@ export function ClubUpgradeCard({ clubId, onPress }: ClubUpgradeCardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -64,4 +66,4 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-});
+}));

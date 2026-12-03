@@ -1,39 +1,42 @@
-import { DarkTheme, type Theme } from 'expo-router';
+import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
 import type { TextStyle } from 'react-native';
 
-// Kafadar tek (koyu) temayla çalışır: sinema salonu hissi, posterler öne çıkar.
-export const colors = {
-  background: '#0E0D12',
-  surface: '#17161D',
-  surfaceRaised: '#211F29',
-  border: '#2E2B38',
-  text: '#F4F1EA',
-  textMuted: '#A9A4B5',
-  textSubtle: '#6F6A7C',
-  accent: '#F5B544',
-  accentPressed: '#D99A2B',
-  onAccent: '#1A1305',
-  accentSoft: 'rgba(245, 181, 68, 0.12)',
-  danger: '#F26D6D',
-  dangerPressed: '#D95757',
-  onDanger: '#2A0B0B',
-  success: '#4ED29A',
-  star: '#F5B544',
-} as const;
+import type { Colors, ColorScheme } from './colors';
 
-/** Posteri ya da fotoğrafı olmayan başlık/üye kartları için arka planlar */
-export const placeholderPalette = ['#3A2E5C', '#5C2E3E', '#2E4A5C', '#5C4A2E', '#2E5C46', '#4A2E5C', '#5C3A2E'] as const;
+export { darkColors, lightColors, type Colors, type ColorScheme } from './colors';
+export { AppThemeProvider, makeStyles, useColors, useTheme, type ThemePreference } from './AppThemeProvider';
 
-/** Kulüp kapakları: koyu, sinematik gradyanlar (açık → koyu) */
-export const coverGradients = [
-  ['#6D3BB3', '#1B1033'],
-  ['#B4441A', '#2A0F06'],
-  ['#0E8AA8', '#082F3A'],
-  ['#C27A12', '#2B1604'],
-  ['#4D7C16', '#141F06'],
-  ['#B3164A', '#2A0510'],
-  ['#2C5BE0', '#0B1640'],
-] as const;
+// Renkler temaya bağlıdır ve bileşenlerde `useColors()` ya da `makeStyles` ile alınır (bkz. colors.ts).
+// Aşağıdakiler iki temada da aynıdır.
+
+// Pastel içerik renkleri. Her rengin kendi koyu yazı tonu (`ink`) vardır: kapağın ya da avatarın
+// üstündeki yazı beyaz değil, zeminle aynı aileden koyu bir tondur. Böylece yazı karartma katmanı
+// olmadan okunur ve renkler birbiriyle yarışmaz. İki temada da aynıdır.
+export type InkPalette = {
+  /** Gradyanın açık ucu (sol üst) ve koyu ucu (sağ alt) */
+  from: string;
+  to: string;
+  /** Zeminin üstündeki başlık ve simge */
+  ink: string;
+  /** İkincil yazı */
+  inkMuted: string;
+};
+
+const ink = (from: string, to: string, color: string, muted: string): InkPalette => ({ from, to, ink: color, inkMuted: muted });
+
+/** Kulüp kapakları, avatarlar ve afişsiz film kartları aynı aileyi kullanır */
+export const pastels: readonly InkPalette[] = [
+  ink('#DDD2FF', '#B9A8FF', '#241A57', 'rgba(36, 26, 87, 0.72)'),
+  ink('#FFDCC7', '#FFB79E', '#4D2012', 'rgba(77, 32, 18, 0.72)'),
+  ink('#CBE6FF', '#A2CBFF', '#102B4E', 'rgba(16, 43, 78, 0.72)'),
+  ink('#FFEDB5', '#FFD479', '#483106', 'rgba(72, 49, 6, 0.72)'),
+  ink('#CBF3DF', '#9BE0C4', '#0F3D2C', 'rgba(15, 61, 44, 0.72)'),
+  ink('#FFD4E3', '#FFA9C6', '#4E1331', 'rgba(78, 19, 49, 0.72)'),
+  ink('#C4F0F3', '#93DAE2', '#0C3B41', 'rgba(12, 59, 65, 0.72)'),
+];
+
+/** Avatar halkaları: uyumlu kişilerde ve profilde */
+export const ringGradient = ['#FFD98A', '#FFB79E', '#FFA9C6'] as const;
 
 export const spacing = {
   xs: 4,
@@ -46,31 +49,71 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
+  sm: 10,
+  md: 14,
+  lg: 20,
+  /** Büyük kapaklı kartlar */
+  xl: 28,
   pill: 999,
 } as const;
 
+/** Yüzen sekme çubuğunun kapladığı alan: sekme ekranları içeriğin altına bu kadar boşluk bırakır */
+export const tabBar = {
+  height: 64,
+  bottomGap: 12,
+} as const;
+
+/**
+ * Başlıkların yuvarlak hatlı yazı tipi (Nunito); gövde metni telefonun kendi yazı tipinde kalır.
+ * Dosyalar kök düzende yüklenir (src/app/_layout.tsx). Android'de özel yazı tipinin her ağırlığı
+ * ayrı bir ailedir: bu stillerde `fontWeight` verilmez, yoksa sistem yapay kalınlık ekler.
+ */
+export const fonts = {
+  display: 'Nunito_900Black',
+  heading: 'Nunito_800ExtraBold',
+} as const;
+
+// Apple'ın metin ölçeği. Vurgu boyutla değil ağırlıkla verilir; tümü büyük harf yok.
 export const typography = {
-  display: { fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -0.5 },
-  title: { fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.3 },
-  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
-  overline: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
+  /** Sekme ekranlarının iri başlığı */
+  display: { fontSize: 34, lineHeight: 41, fontFamily: fonts.display },
+  title: { fontSize: 28, lineHeight: 34, fontFamily: fonts.heading },
+  /** Bölüm başlığı */
+  title2: { fontSize: 22, lineHeight: 28, fontFamily: fonts.heading },
+  /** Kart başlığı */
+  heading: { fontSize: 20, lineHeight: 25, fontFamily: fonts.heading },
+  body: { fontSize: 17, lineHeight: 23, fontWeight: '400', letterSpacing: -0.2 },
+  bodyStrong: { fontSize: 17, lineHeight: 23, fontWeight: '600', letterSpacing: -0.2 },
+  subhead: { fontSize: 15, lineHeight: 20, fontWeight: '400', letterSpacing: -0.1 },
+  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  /** Küçük grup etiketi (eskiden tümü büyük harfti) */
+  overline: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  caption2: { fontSize: 11, lineHeight: 13, fontWeight: '600' },
 } satisfies Record<string, TextStyle>;
 
-export const navigationTheme: Theme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: colors.accent,
-    background: colors.background,
-    card: colors.background,
-    text: colors.text,
-    border: colors.border,
-    notification: colors.accent,
-  },
-};
+/** Yay ayarları (react-native-reanimated withSpring). Açık değer verilmezse kütüphanenin ağır varsayılanı kullanılır. */
+export const springs = {
+  /** Geçişler: zıplamasız */
+  smooth: { stiffness: 158, damping: 25, mass: 1 },
+  /** Basma ve seçim tepkisi: kısa, hafif canlı */
+  snappy: { stiffness: 322, damping: 30.5, mass: 1 },
+  /** Yalnızca kutlama anları */
+  bouncy: { stiffness: 158, damping: 17.6, mass: 1 },
+} as const;
+
+/** Gezinme kitaplığının teması: başlık, zemin ve geçiş renkleri */
+export function navigationThemeFor(scheme: ColorScheme, colors: Colors): Theme {
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.accentText,
+      background: colors.background,
+      card: colors.background,
+      text: colors.text,
+      border: colors.separator,
+      notification: colors.accent,
+    },
+  };
+}

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Button } from '@/components/ui';
 import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
-import { colors, spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 import { useChangeAvatar, useMyProfile, useRemoveAvatar } from '../queries';
 
@@ -16,6 +16,7 @@ type AvatarEditorProps = {
 
 /** Profil fotoğrafını ekler, değiştirir ya da kaldırır. Fotoğraf seçilir seçilmez yüklenir; formun Kaydet'ini beklemez. */
 export function AvatarEditor({ name }: AvatarEditorProps) {
+  const colors = useColors();
   const profile = useMyProfile();
   const change = useChangeAvatar();
   const remove = useRemoveAvatar();

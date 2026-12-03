@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing, useColors } from '@/theme';
 
 import { KeyboardAvoidingContainer } from './KeyboardAvoidingContainer';
 
@@ -29,6 +29,8 @@ export function Screen({
   refreshing = false,
   onRefresh,
 }: ScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.root} edges={edges}>
       <KeyboardAvoidingContainer>
@@ -42,7 +44,7 @@ export function Screen({
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={onRefresh}
-                  tintColor={colors.accent}
+                  tintColor={colors.accentText}
                   colors={[colors.accent]}
                   progressBackgroundColor={colors.surfaceRaised}
                 />
@@ -59,7 +61,7 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
@@ -79,8 +81,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
     gap: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
     backgroundColor: colors.background,
   },
-});
+}));

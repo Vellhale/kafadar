@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText, Avatar } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 
 import type { ChatRow } from '../timeline';
 
@@ -19,6 +19,7 @@ const JOINED_RADIUS = 6;
 const AVATAR_SIZE = 28;
 
 export function MessageBubble({ row, senderName, senderAvatar, onLongPress, onPressSender }: MessageBubbleProps) {
+  const styles = useStyles();
   const { message, isMine, startsGroup, endsGroup, time } = row;
   const deleted = message.deletedAt !== null;
 
@@ -91,7 +92,7 @@ export function MessageBubble({ row, senderName, senderAvatar, onLongPress, onPr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -159,4 +160,4 @@ const styles = StyleSheet.create({
     marginVertical: spacing.sm,
     paddingHorizontal: spacing.xl,
   },
-});
+}));

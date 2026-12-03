@@ -8,7 +8,7 @@ import { AppText, Button } from '@/components/ui';
 import { useClub } from '@/features/clubs/queries';
 import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing, useColors } from '@/theme';
 
 import { useUpcomingSession, useVoiceAccess } from '../queries';
 
@@ -25,6 +25,8 @@ type VoiceRoomScreenProps = {
 };
 
 export function VoiceRoomScreen({ clubId, sessionId, onLeave }: VoiceRoomScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const club = useClub(clubId);
   const upcoming = useUpcomingSession(clubId);
   const access = useVoiceAccess(sessionId, { enabled: VOICE_SUPPORTED });
@@ -83,9 +85,11 @@ export function VoiceRoomScreen({ clubId, sessionId, onLeave }: VoiceRoomScreenP
 }
 
 function Loading({ label }: { label: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.accent} />
+      <ActivityIndicator color={colors.accentText} />
       <AppText tone="muted">{label}</AppText>
     </View>
   );
@@ -100,9 +104,11 @@ type MessageProps = {
 };
 
 function Message({ icon, title, text, onBack, onRetry }: MessageProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.center}>
-      <Ionicons name={icon} size={36} color={colors.accent} />
+      <Ionicons name={icon} size={36} color={colors.accentText} />
       <AppText variant="heading" align="center">
         {title}
       </AppText>
@@ -115,7 +121,7 @@ function Message({ icon, title, text, onBack, onRetry }: MessageProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
@@ -145,4 +151,4 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.xxl,
   },
-});
+}));

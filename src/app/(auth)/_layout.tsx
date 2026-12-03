@@ -1,17 +1,17 @@
 import { Stack } from 'expo-router';
 
-import { colors } from '@/theme';
-
-// Form ekranlarında yalnızca geri oku olan sade başlık
-const formHeader = {
-  headerShown: true,
-  title: '',
-  headerShadowVisible: false,
-  headerStyle: { backgroundColor: colors.background },
-  headerTintColor: colors.text,
-};
+import { useColors } from '@/theme';
 
 export default function AuthLayout() {
+  const colors = useColors();
+  // Form ekranlarında yalnızca geri oku olan sade başlık
+  const formHeader = {
+    headerShown: true,
+    title: '',
+    headerShadowVisible: false,
+    headerStyle: { backgroundColor: colors.background },
+    headerTintColor: colors.text,
+  };
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="welcome" />

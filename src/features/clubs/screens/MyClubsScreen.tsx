@@ -1,12 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppText, Button, Chip, Screen } from '@/components/ui';
+import {
+  Appear,
+  AppText,
+  Button,
+  Chip,
+  PressableScale,
+  Screen,
+  ScreenHeader,
+  Skeleton,
+  useTabBarInset,
+} from '@/components/ui';
+import { useUnreadCounts } from '@/features/chat/queries';
 import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
 import { useClubAllowance } from '@/features/premium/queries';
 import { compatibilityLabel } from '@/features/taste/compatibility';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { ClubListItem } from '../components/ClubListItem';
 import { MAX_CLUB_MEMBERS } from '../constants';
@@ -22,21 +33,44 @@ type MyClubsScreenProps = {
 };
 
 export function MyClubsScreen({ onOpenClub, onDiscover, onCreateClub, onWatchAd, onSeePlans }: MyClubsScreenProps) {
+  const tabBarInset = useTabBarInset();
+  const colors = useColors();
+  const styles = useStyles();
   const clubs = useMyClubs();
   const allowance = useClubAllowance();
   const count = clubs.data?.length ?? 0;
+  const unread = useUnreadCounts(clubs.data?.map((club) => club.id));
 
   return (
-    <Screen scroll edges={['top']} refreshing={clubs.isRefetching} onRefresh={() => void clubs.refetch()}>
-      <View style={styles.header}>
-        <AppText variant="title">Kulüplerim</AppText>
-        <AppText variant="caption" tone="muted">
-          {count}/{allowance.limit} kulüp
-        </AppText>
-      </View>
+    <Screen
+      scroll
+      edges={['top']}
+      contentStyle={[styles.content, { paddingBottom: tabBarInset }]}
+      refreshing={clubs.isRefetching}
+      onRefresh={() => void clubs.refetch()}>
+      <ScreenHeader
+        title="Kulüplerim"
+        eyebrow={`${count}/${allowance.limit} kulüp`}
+        trailing={
+          // Sınıra gelindiyse aşağıdaki uyarı yol gösterir; buton boşuna basılmasın
+          allowance.atLimit ? null : (
+            <PressableScale
+              onPress={onCreateClub}
+              accessibilityRole="button"
+              accessibilityLabel="Yeni kulüp kur"
+              hitSlop={4}
+              style={styles.headerButton}>
+              <Ionicons name="add" size={24} color={colors.accentText} />
+            </PressableScale>
+          )
+        }
+      />
 
       {clubs.isPending ? (
-        <ActivityIndicator color={colors.accent} style={styles.loader} />
+        <View style={styles.list}>
+          <Skeleton height={80} borderRadius={radius.lg + 4} />
+          <Skeleton height={80} borderRadius={radius.lg + 4} />
+        </View>
       ) : clubs.isError ? (
         <View style={styles.empty}>
           <AppText tone="danger" align="center">
@@ -47,9 +81,9 @@ export function MyClubsScreen({ onOpenClub, onDiscover, onCreateClub, onWatchAd,
       ) : count === 0 ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Ionicons name="people-outline" size={30} color={colors.accent} />
+            <Ionicons name="people" size={34} color={colors.accentText} />
           </View>
-          <AppText variant="heading" align="center">
+          <AppText variant="title2" align="center">
             Henüz bir kulübün yok
           </AppText>
           <AppText tone="muted" align="center">
@@ -57,37 +91,40 @@ export function MyClubsScreen({ onOpenClub, onDiscover, onCreateClub, onWatchAd,
           </AppText>
           <View style={styles.emptyActions}>
             <Button title="Kulüpleri keşfet" onPress={onDiscover} />
-            <Button title="Kulüp kur" variant="secondary" onPress={onCreateClub} />
+            <Button title="Kulüp kur" variant="tinted" onPress={onCreateClub} />
           </View>
         </View>
       ) : (
         <View style={styles.list}>
-          {clubs.data.map((club) => (
-            <ClubListItem
-              key={club.id}
-              name={club.name}
-              subtitle={`${club.memberCount}/${MAX_CLUB_MEMBERS} üye · ${clubStatusLabel(club.memberCount)}`}
-              trailing={<Chip label={compatibilityLabel(club.compatibility)} tone="accent" />}
-              onPress={() => onOpenClub(club.id)}
-            />
+          {clubs.data.map((club, index) => (
+            <Appear key={club.id} index={index}>
+              <ClubListItem
+                name={club.name}
+                subtitle={`${club.memberCount}/${MAX_CLUB_MEMBERS} üye · ${clubStatusLabel(club.memberCount)}`}
+                trailing={<Chip label={compatibilityLabel(club.compatibility)} tone="accent" />}
+                unread={unread.data?.[club.id]}
+                onPress={() => onOpenClub(club.id)}
+              />
+            </Appear>
           ))}
-          {allowance.atLimit ? (
-            <ClubLimitNotice onWatchAd={onWatchAd} onSeePlans={onSeePlans} />
-          ) : (
-            <Button title="Yeni kulüp kur" variant="secondary" onPress={onCreateClub} />
-          )}
+          {allowance.atLimit ? <ClubLimitNotice onWatchAd={onWatchAd} onSeePlans={onSeePlans} /> : null}
         </View>
       )}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    gap: 2,
+const useStyles = makeStyles((colors) => ({
+  content: {
+    gap: spacing.xl,
   },
-  loader: {
-    marginTop: spacing.xxl,
+  headerButton: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.fill,
   },
   list: {
     gap: spacing.md,
@@ -95,11 +132,11 @@ const styles = StyleSheet.create({
   empty: {
     alignItems: 'center',
     gap: spacing.md,
-    paddingTop: spacing.xxl,
+    paddingTop: spacing.xxxl,
   },
   emptyIcon: {
-    width: 64,
-    height: 64,
+    width: 76,
+    height: 76,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -108,6 +145,6 @@ const styles = StyleSheet.create({
   emptyActions: {
     alignSelf: 'stretch',
     gap: spacing.sm,
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
   },
-});
+}));

@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, Screen } from '@/components/ui';
 import { useMyProfile } from '@/features/profile/queries';
 import { useRatingCounts } from '@/features/taste/queries';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { useCompleteOnboarding } from '../queries';
 
@@ -15,6 +15,8 @@ type OnboardingCompleteScreenProps = {
 };
 
 export function OnboardingCompleteScreen({ onRateMore }: OnboardingCompleteScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const profile = useMyProfile();
   const counts = useRatingCounts();
   const complete = useCompleteOnboarding();
@@ -57,6 +59,8 @@ export function OnboardingCompleteScreen({ onRateMore }: OnboardingCompleteScree
 }
 
 function SummaryRow({ icon, text }: { icon: ComponentProps<typeof Ionicons>['name']; text: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.summaryRow}>
       <Ionicons name={icon} size={20} color={colors.success} />
@@ -65,7 +69,7 @@ function SummaryRow({ icon, text }: { icon: ComponentProps<typeof Ionicons>['nam
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   icon: {
     width: 56,
     height: 56,
@@ -90,4 +94,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
-});
+}));

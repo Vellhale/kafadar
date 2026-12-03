@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, Screen, TextField } from '@/components/ui';
 import { profileQueryOptions } from '@/features/profile/queries';
 import { toUserMessage } from '@/lib/errors';
 import { fieldErrors } from '@/lib/validation';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 import { signInWithEmail, signUpWithEmail } from '../api';
 import { credentialsSchema, type Credentials } from '../schema';
@@ -37,6 +37,7 @@ type SignInScreenProps = {
 };
 
 export function SignInScreen({ initialMode = 'sign-in', onForgotPassword }: SignInScreenProps) {
+  const styles = useStyles();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
@@ -170,7 +171,7 @@ export function SignInScreen({ initialMode = 'sign-in', onForgotPassword }: Sign
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: {
     gap: spacing.sm,
     marginBottom: spacing.sm,
@@ -191,8 +192,8 @@ const styles = StyleSheet.create({
   errorBox: {
     padding: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(242, 109, 109, 0.1)',
+    backgroundColor: colors.dangerSoft,
     borderWidth: 1,
     borderColor: colors.danger,
   },
-});
+}));

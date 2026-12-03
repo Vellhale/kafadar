@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Badge, Button, Screen } from '@/components/ui';
 import { signOut } from '@/features/auth/api';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { ageVerificationProvider } from '../provider';
 import { useVerifyAge } from '../useVerifyAge';
@@ -16,6 +16,8 @@ type AgeVerificationScreenProps = {
 };
 
 export function AgeVerificationScreen({ onVerified }: AgeVerificationScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const verify = useVerifyAge();
   const [rejected, setRejected] = useState(false);
   const simulated = ageVerificationProvider.isSimulated;
@@ -64,7 +66,7 @@ export function AgeVerificationScreen({ onVerified }: AgeVerificationScreenProps
         </>
       }>
       <View style={styles.iconCircle}>
-        <Ionicons name="shield-checkmark-outline" size={28} color={colors.accent} />
+        <Ionicons name="shield-checkmark-outline" size={28} color={colors.accentText} />
       </View>
       <View style={styles.header}>
         <AppText variant="title">Önce yaşını doğrulayalım</AppText>
@@ -106,6 +108,8 @@ type InfoRowProps = {
 };
 
 function InfoRow({ icon, title, body }: InfoRowProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.infoRow}>
       <Ionicons name={icon} size={20} color={colors.textMuted} style={styles.infoIcon} />
@@ -119,7 +123,7 @@ function InfoRow({ icon, title, body }: InfoRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   iconCircle: {
     width: 56,
     height: 56,
@@ -146,8 +150,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.lg,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(245, 181, 68, 0.4)',
+    backgroundColor: colors.accentSoft,
   },
-});
+}));

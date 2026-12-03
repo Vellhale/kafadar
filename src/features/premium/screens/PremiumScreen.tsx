@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, ChoiceChip, Screen } from '@/components/ui';
 import { AD_REWARD_CLUB_BONUS, BASE_CLUB_LIMIT } from '@/features/clubs/constants';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { CLUB_UPGRADE, MEMBERSHIP_TIERS, MEMBERSHIPS, type BillingPeriod, type MembershipTier } from '../catalog';
 import { PlanCard } from '../components/PlanCard';
@@ -21,6 +21,8 @@ type PremiumScreenProps = {
 
 /** Plus ve VIP: plan seçimi; ücretsiz plandaki reklam ödülü ve kulüp yükseltmesi bilgisi */
 export function PremiumScreen({ onCheckout, onWatchAd, onManageMembership }: PremiumScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const membership = useActiveMembership();
   const allowance = useClubAllowance();
   const [period, setPeriod] = useState<BillingPeriod>('yearly');
@@ -45,7 +47,7 @@ export function PremiumScreen({ onCheckout, onWatchAd, onManageMembership }: Pre
       }>
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
-          <Ionicons name="diamond" size={28} color={colors.accent} />
+          <Ionicons name="diamond" size={28} color={colors.accentText} />
         </View>
         <AppText variant="title">Kafadar’ı genişlet</AppText>
         <AppText tone="muted">Daha fazla kulübe katıl, kafadarlarınla uyumunu ayrıntısıyla gör.</AppText>
@@ -115,7 +117,7 @@ export function PremiumScreen({ onCheckout, onWatchAd, onManageMembership }: Pre
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   hero: {
     gap: spacing.sm,
   },
@@ -134,7 +136,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(78, 210, 154, 0.35)',
+    borderColor: 'transparent',
     backgroundColor: colors.surface,
   },
   currentText: {
@@ -154,4 +156,4 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: spacing.sm,
   },
-});
+}));

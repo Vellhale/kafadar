@@ -1,6 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors } from '@/theme';
+import { makeStyles } from '@/theme';
 
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
@@ -13,6 +13,7 @@ type AvatarStackProps = {
 };
 
 export function AvatarStack({ people, size = 28, max = 4 }: AvatarStackProps) {
+  const styles = useStyles();
   const shown = people.slice(0, max);
   const hidden = people.length - shown.length;
   const overlap = -Math.round(size * 0.3);
@@ -28,7 +29,7 @@ export function AvatarStack({ people, size = 28, max = 4 }: AvatarStackProps) {
       ))}
       {hidden > 0 ? (
         <View style={[styles.item, styles.more, { width: size + 4, height: size + 4, borderRadius: size, marginLeft: overlap }]}>
-          <AppText variant="caption" tone="muted">
+          <AppText variant="caption2" tone="muted">
             +{hidden}
           </AppText>
         </View>
@@ -37,7 +38,7 @@ export function AvatarStack({ people, size = 28, max = 4 }: AvatarStackProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -51,4 +52,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surfaceRaised,
   },
-});
+}));

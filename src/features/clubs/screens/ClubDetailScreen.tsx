@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Avatar, Button, Chip, ErrorView, LoadingView } from '@/components/ui';
@@ -11,9 +11,9 @@ import { SessionCard } from '@/features/sessions/components/SessionCard';
 import { compatibilityLabel } from '@/features/taste/compatibility';
 import { avatarUrl } from '@/lib/avatars';
 import { isErrorKey, toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
-import { ClubCover } from '../components/ClubCover';
+import { ClubCover, coverPalette } from '../components/ClubCover';
 import { MAX_CLUB_MEMBERS, MIN_ACTIVE_MEMBERS } from '../constants';
 import { clubStatusLabel } from '../format';
 import { useClub, useJoinClub, useLeaveClub } from '../queries';
@@ -41,6 +41,8 @@ export function ClubDetailScreen({
   onWatchAd,
   onSeePlans,
 }: ClubDetailScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const userId = useUserId();
   const insets = useSafeAreaInsets();
   const club = useClub(clubId);
@@ -90,7 +92,7 @@ export function ClubDetailScreen({
           accessibilityRole="button"
           accessibilityLabel="Geri"
           style={[styles.back, { top: insets.top + spacing.sm }]}>
-          <Ionicons name="chevron-back" size={22} color={colors.text} />
+          <Ionicons name="chevron-back" size={22} color={coverPalette(data.name).ink} />
         </Pressable>
       </ClubCover>
 
@@ -210,7 +212,7 @@ export function ClubDetailScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
@@ -223,7 +225,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(14, 13, 18, 0.6)',
+    backgroundColor: 'rgba(255, 255, 255, 0.6)',
   },
   content: {
     gap: spacing.lg,
@@ -277,4 +279,4 @@ const styles = StyleSheet.create({
   memberText: {
     flex: 1,
   },
-});
+}));

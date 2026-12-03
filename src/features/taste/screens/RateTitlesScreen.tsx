@@ -2,7 +2,7 @@ import { SectionList, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, ErrorView, LoadingView, ProgressBar, Screen } from '@/components/ui';
 import { toUserMessage } from '@/lib/errors';
-import { colors, spacing } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 
 import type { RatingCandidate } from '../api';
 import { TitleRatingRow } from '../components/TitleRatingRow';
@@ -18,6 +18,7 @@ type RateTitlesScreenProps = {
 };
 
 export function RateTitlesScreen({ onContinue, continueLabel = 'Devam et', showIntro = true }: RateTitlesScreenProps) {
+  const styles = useStyles();
   const candidates = useRatingCandidates();
   const counts = useRatingCounts();
   const rate = useRateTitle();
@@ -108,10 +109,11 @@ function buildSections(candidates: RatingCandidate[]) {
 }
 
 function Separator() {
+  const styles = useStyles();
   return <View style={styles.separator} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: {
     paddingHorizontal: 0,
     paddingTop: 0,
@@ -144,4 +146,4 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,
   },
-});
+}));

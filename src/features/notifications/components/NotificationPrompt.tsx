@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { AppText, Button } from '@/components/ui';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { pushSupported } from '../push';
 import { usePushPermission, usePushRegistration, useRequestPushPermission } from '../queries';
@@ -65,11 +65,13 @@ type PromptCardProps = {
 };
 
 function PromptCard({ icon, title, text, action, loading, onPress }: PromptCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={styles.row}>
         <View style={styles.icon}>
-          <Ionicons name={icon} size={20} color={colors.accent} />
+          <Ionicons name={icon} size={20} color={colors.accentText} />
         </View>
         <View style={styles.text}>
           <AppText variant="bodyStrong">{title}</AppText>
@@ -83,7 +85,7 @@ function PromptCard({ icon, title, text, action, loading, onPress }: PromptCardP
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
@@ -109,4 +111,4 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-});
+}));

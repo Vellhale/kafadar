@@ -2,11 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useColors, type Colors } from '@/theme';
 
 import { AppText } from './AppText';
+import { useInk, type Ink } from './InkContext';
 
-type Tone = 'neutral' | 'accent' | 'solid' | 'success' | 'onMedia';
+/**
+ * 'onMedia': renkli zeminin (kulüp kapağı) üstünde yarı saydam açık hap ·
+ * 'onMediaStrong': aynı zeminde en önemli bilgi için opak açık hap (ör. uyum oranı)
+ */
+type Tone = 'neutral' | 'accent' | 'solid' | 'success' | 'onMedia' | 'onMediaStrong';
 
 type ChipProps = {
   label: string;
@@ -14,19 +19,23 @@ type ChipProps = {
   tone?: Tone;
 };
 
-const TONES: Record<Tone, { background: string; border: string; text: string }> = {
-  neutral: { background: colors.surfaceRaised, border: colors.border, text: colors.textMuted },
-  accent: { background: colors.accentSoft, border: 'rgba(245, 181, 68, 0.35)', text: colors.accent },
-  solid: { background: colors.accent, border: colors.accent, text: colors.onAccent },
-  success: { background: 'rgba(78, 210, 154, 0.12)', border: 'rgba(78, 210, 154, 0.35)', text: colors.success },
-  // Kapak görselinin üstünde okunur kalsın diye yarı saydam koyu zemin
-  onMedia: { background: 'rgba(14, 13, 18, 0.7)', border: 'rgba(255, 255, 255, 0.14)', text: colors.text },
-};
+// Zemin dışında kullanılırsa okunur kalsın diye koyu bir yedek ton
+const FALLBACK_INK = '#1C1C1E';
+
+// Kenarlık yok: ton, dolgunun kendisinden okunur
+const tones = (colors: Colors, ink: Ink | null): Record<Tone, { background: string; text: string }> => ({
+  neutral: { background: colors.fill, text: colors.textMuted },
+  accent: { background: colors.accentSoft, text: colors.accentText },
+  solid: { background: colors.accent, text: colors.onAccent },
+  success: { background: colors.successSoft, text: colors.success },
+  onMedia: { background: 'rgba(255, 255, 255, 0.46)', text: ink?.ink ?? FALLBACK_INK },
+  onMediaStrong: { background: 'rgba(255, 255, 255, 0.92)', text: ink?.ink ?? FALLBACK_INK },
+});
 
 export function Chip({ label, icon, tone = 'neutral' }: ChipProps) {
-  const palette = TONES[tone];
+  const palette = tones(useColors(), useInk())[tone];
   return (
-    <View style={[styles.base, { backgroundColor: palette.background, borderColor: palette.border }]}>
+    <View style={[styles.base, { backgroundColor: palette.background }]}>
       {icon ? <Ionicons name={icon} size={13} color={palette.text} /> : null}
       <AppText variant="caption" style={[styles.label, { color: palette.text }]}>
         {label}
@@ -41,12 +50,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.md - 2,
+    paddingVertical: 5,
     borderRadius: radius.pill,
-    borderWidth: 1,
   },
   label: {
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

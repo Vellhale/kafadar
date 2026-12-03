@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { ActionSheet, AppText, Button, Chip } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
@@ -9,7 +9,7 @@ import { formatClock } from '@/lib/dates';
 import { toUserMessage } from '@/lib/errors';
 import { firstName } from '@/lib/text';
 import { useNow } from '@/lib/useNow';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { SESSION_JOIN_EARLY_MINUTES } from '../constants';
 import { formatSessionCountdown, formatSessionDay, formatTimeRange, sessionPhase } from '../format';
@@ -27,6 +27,8 @@ type SessionCardProps = {
 
 /** Kulüp sayfasında sıradaki sesli oturum: planla, geri sayım, katıl, iptal. */
 export function SessionCard({ clubId, clubActive, members, onSchedule, onJoin }: SessionCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const userId = useUserId();
   const now = useNow();
   const upcoming = useUpcomingSession(clubId);
@@ -36,7 +38,7 @@ export function SessionCard({ clubId, clubActive, members, onSchedule, onJoin }:
   if (upcoming.isPending) {
     return (
       <View style={[styles.card, styles.loading]}>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.accentText} />
       </View>
     );
   }
@@ -135,6 +137,8 @@ export function SessionCard({ clubId, clubActive, members, onSchedule, onJoin }:
 }
 
 function CardHeader({ title, overline, chip }: { title: string; overline: string; chip?: ReactNode }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.header}>
       <View style={styles.icon}>
@@ -153,7 +157,7 @@ function CardHeader({ title, overline, chip }: { title: string; overline: string
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     gap: spacing.md,
     padding: spacing.lg,
@@ -186,4 +190,4 @@ const styles = StyleSheet.create({
   cancel: {
     alignSelf: 'flex-start',
   },
-});
+}));

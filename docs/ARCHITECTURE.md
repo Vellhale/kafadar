@@ -17,6 +17,16 @@ Bu belge Faz 1 (geliştirme / doğrulama prototipi) için kurulan yapıyı ve pr
 | Bildirim | expo-notifications · Expo push servisi (FCM V1) | Sunucu `pg_cron` + `pg_net` ile gönderir (bkz. [Oturum bildirimleri](#oturum-bildirimleri)) |
 | Profil fotoğrafı | Supabase Storage · expo-image-picker · expo-image-manipulator · expo-image | Telefonda kareye kırpılıp 512 px JPEG'e küçültülür (bkz. [Profil fotoğrafı](#profil-fotoğrafı)) |
 
+## Tema ve görünüm
+
+- **İki palet:** `src/theme/colors.ts` içinde `darkColors` ve `lightColors`. Arayüz nötrdür, renk içerikten gelir (kulüp kapakları, avatarlar); kartları kenarlık ve gölge değil ton farkı ayırır.
+- **Renkler temaya bağlıdır:** bileşenler rengi `useColors()` ile, stilleri dosya sonundaki `const useStyles = makeStyles((colors) => ({ ... }))` ile alır. Modül düzeyinde `colors` yoktur; renge bağlı olmayan stil sayfaları `StyleSheet.create` ile kalabilir.
+- **Vurgu iki tondur:** `accent` dolgu içindir (ana buton, seçili hap; üstündeki yazı `onAccent`), `accentText` zemin üstündeki yazı ve simge içindir. Açık temada parlak kehribar beyazda okunmadığı için `accentText` koyudur.
+- **Tercih:** Profil → Görünüm (Sistem / Açık / Koyu), `AppThemeProvider` cihazda saklar ve anında uygular. "Sistem" telefonun görünümünü izler; `app.json`'da `userInterfaceStyle: automatic` bunu yerel tarafta açar, bu yüzden 1.2.0 ve önceki APK'larda "Sistem" koyu kalır.
+- **İçerik renkleri pasteldir ve kendi yazı tonunu taşır:** `pastels` (`src/theme/index.ts`) kulüp kapaklarının, avatarların ve afişsiz film kartlarının zeminidir; her rengin aynı aileden koyu bir `ink` tonu vardır. Kapağın üstündeki yazı beyaz değil bu tondur: `ClubCover` tonu `InkContext` ile verir, içindeki `AppText tone="ink"` ve `Chip tone="onMedia"` onu kullanır. Karartma katmanı gerekmez.
+- **Sekme çubuğu yüzer:** sekme ekranları altta `useTabBarInset()` kadar boşluk bırakır (çubuğun yüksekliği + telefonun gezinme çubuğu payı).
+- **İki temada da aynı olanlar** `src/theme/index.ts`'te: boşluk, yarıçap, yazı ölçeği, yay ayarları, pastel palet.
+
 ## Klasör yapısı
 
 ```

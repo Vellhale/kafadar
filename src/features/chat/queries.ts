@@ -1,5 +1,5 @@
-import { skipToken, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { skipToken, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect } from 'react';
 
 import { useUserId } from '@/features/auth/AuthProvider';
 
@@ -13,11 +13,35 @@ import {
 } from './api';
 import { markMessageDeleted, removeMessage, upsertMessage, type MessagePages } from './cache';
 import { MESSAGE_PAGE_SIZE } from './constants';
+import { fetchUnreadCounts, markClubRead } from './unread';
 
 export const chatKeys = {
   all: (userId: string) => ['chat', userId] as const,
   messages: (userId: string, clubId: string) => ['chat', userId, clubId, 'messages'] as const,
+  unread: (userId: string, clubIds: string[]) => ['chat', userId, 'unread', clubIds] as const,
 };
+
+/** Kulüp başına okunmamış mesaj sayısı (bu cihazda); kulüp listesi gelene kadar beklenir */
+export function useUnreadCounts(clubIds: string[] | undefined) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: chatKeys.unread(userId ?? '', clubIds ?? []),
+    queryFn: userId && clubIds && clubIds.length > 0 ? () => fetchUnreadCounts(userId, clubIds) : skipToken,
+    refetchInterval: 45_000,
+  });
+}
+
+/** Sohbet ekranı açıkken çağrılır: kulübü okundu sayar ve rozetleri tazeler */
+export function useMarkClubRead(clubId: string) {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    if (!userId) return;
+    void markClubRead(userId, clubId)
+      .then(() => queryClient.invalidateQueries({ queryKey: [...chatKeys.all(userId), 'unread'] }))
+      .catch(() => {});
+  }, [userId, clubId, queryClient]);
+}
 
 /** Sohbet geçmişi; `fetchNextPage` daha eski mesajları yükler. */
 export function useClubMessages(clubId: string) {

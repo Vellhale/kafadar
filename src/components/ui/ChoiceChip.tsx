@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet } from 'react-native';
 
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
+
+import { hapticSelection } from '@/lib/haptics';
 
 import { AppText } from './AppText';
+import { PressableScale } from './PressableScale';
 
 type ChoiceChipProps = {
   label: string;
@@ -13,52 +15,49 @@ type ChoiceChipProps = {
 
 /** Seçenek listelerindeki seçilebilir hap (gün, saat, süre gibi) */
 export function ChoiceChip({ label, selected, disabled = false, onPress }: ChoiceChipProps) {
+  const styles = useStyles();
   return (
-    <Pressable
-      onPress={onPress}
+    <PressableScale
+      onPress={() => {
+        if (!selected) hapticSelection();
+        onPress();
+      }}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected, disabled }}
-      style={({ pressed }) => [
-        styles.base,
-        selected && styles.selected,
-        disabled && styles.disabled,
-        pressed && !selected && styles.pressed,
-      ]}>
-      <AppText variant="caption" style={[styles.label, selected && styles.selectedLabel]}>
+      // Görünen yükseklik 40; dokunma alanı 44'e tamamlanır
+      hitSlop={2}
+      style={[styles.base, selected && styles.selected, disabled && styles.disabled]}>
+      <AppText variant="subhead" style={[styles.label, selected && styles.selectedLabel]}>
         {label}
       </AppText>
-    </Pressable>
+    </PressableScale>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: {
     minWidth: 64,
+    minHeight: 40,
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.fill,
   },
   selected: {
-    borderColor: colors.accent,
     backgroundColor: colors.accent,
   },
   disabled: {
     opacity: 0.35,
   },
-  pressed: {
-    backgroundColor: colors.surface,
-  },
   label: {
-    fontWeight: '700',
+    fontWeight: '600',
     color: colors.text,
   },
   selectedLabel: {
+    fontWeight: '700',
     color: colors.onAccent,
   },
-});
+}));

@@ -41,7 +41,7 @@ export function ClubUpgradeScreen({ clubId, onCheckout }: ClubUpgradeScreenProps
       <ClubCover name={name} height={128} style={styles.cover}>
         <View style={styles.coverText}>
           <Chip label={upgraded ? 'Premium kulüp' : 'Premium’a yükselt'} icon="diamond" tone="onMedia" />
-          <AppText variant="heading" numberOfLines={1}>
+          <AppText variant="heading" tone="ink" numberOfLines={1}>
             {name}
           </AppText>
         </View>

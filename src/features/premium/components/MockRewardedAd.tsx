@@ -1,14 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionSheet, AppText, Badge, Button, ProgressBar } from '@/components/ui';
 import { AD_REWARD_CLUB_BONUS, BASE_CLUB_LIMIT } from '@/features/clubs/constants';
 import { toUserMessage } from '@/lib/errors';
 import { useNow } from '@/lib/useNow';
-import { colors, coverGradients, radius, spacing } from '@/theme';
+import { makeStyles, pastels, radius, spacing, useColors } from '@/theme';
 
 import { REWARDED_AD_SECONDS } from '../catalog';
 
@@ -24,6 +24,8 @@ type MockRewardedAdProps = {
 // FAZ 1 MOCK — Faz 2'de AdMob ödüllü reklamı (react-native-google-mobile-ads; yeni APK derlemesi ister)
 // ve ödülü sunucuda doğrulayan SSV geri çağrısı bunun yerini alır.
 export function MockRewardedAd({ claiming, error, onFinished, onClose }: MockRewardedAdProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [startedAt] = useState(() => Date.now());
   const now = useNow(250);
@@ -32,7 +34,7 @@ export function MockRewardedAd({ claiming, error, onFinished, onClose }: MockRew
   const elapsed = Math.min(AD_MS, Math.max(0, now - startedAt));
   const done = elapsed >= AD_MS;
   const remaining = Math.ceil((AD_MS - elapsed) / 1000);
-  const [from, to] = coverGradients[6];
+  const creative = pastels[6];
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.lg }]}>
@@ -52,12 +54,16 @@ export function MockRewardedAd({ claiming, error, onFinished, onClose }: MockRew
       </View>
       <ProgressBar value={elapsed / AD_MS} />
 
-      <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.creative}>
-        <Ionicons name="film" size={56} color={colors.text} />
-        <AppText variant="heading" align="center">
+      <LinearGradient
+        colors={[creative.from, creative.to]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.creative}>
+        <Ionicons name="film" size={56} color={creative.ink} />
+        <AppText variant="heading" align="center" style={{ color: creative.ink }}>
           Reklam alanı
         </AppText>
-        <AppText tone="muted" align="center">
+        <AppText align="center" style={{ color: creative.inkMuted }}>
           Faz 2’de burada AdMob ödüllü reklamı oynar. Şimdilik {REWARDED_AD_SECONDS} saniye beklemen yeterli.
         </AppText>
       </LinearGradient>
@@ -100,7 +106,7 @@ export function MockRewardedAd({ claiming, error, onFinished, onClose }: MockRew
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     gap: spacing.lg,
@@ -135,4 +141,4 @@ const styles = StyleSheet.create({
   footer: {
     gap: spacing.md,
   },
-});
+}));

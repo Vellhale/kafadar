@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components/ui';
 import { Poster } from '@/features/taste/components/Poster';
 import { formatRating, RatingStars } from '@/features/taste/components/RatingStars';
 import { toUserMessage } from '@/lib/errors';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing } from '@/theme';
 
 import type { SessionFilm } from '../api';
 import { useMarkWatched } from '../queries';
@@ -18,6 +18,7 @@ type WatchedSheetProps = {
 
 /** "İzledim": filmi isteğe bağlı puanla kullanıcının puanlarına ekler. */
 export function WatchedSheet({ film, onClose }: WatchedSheetProps) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const markWatched = useMarkWatched();
   const [rating, setRating] = useState<number | null>(null);
@@ -60,7 +61,7 @@ export function WatchedSheet({ film, onClose }: WatchedSheetProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -96,4 +97,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.sm,
   },
-});
+}));

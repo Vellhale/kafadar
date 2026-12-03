@@ -12,12 +12,12 @@ import { blockSheet, reportSheet, type SheetContent } from '@/features/moderatio
 import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
 import { firstName } from '@/lib/text';
-import { colors, radius, spacing } from '@/theme';
+import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import type { ChatMessage } from '../api';
 import { ChatComposer } from '../components/ChatComposer';
 import { MessageBubble } from '../components/MessageBubble';
-import { useClubMessages, useDeleteMessage, useLiveClubMessages, useSendMessage } from '../queries';
+import { useClubMessages, useDeleteMessage, useLiveClubMessages, useMarkClubRead, useSendMessage } from '../queries';
 import { buildChatRows } from '../timeline';
 
 type ClubChatScreenProps = {
@@ -32,6 +32,8 @@ type SheetState = { step: 'actions' | 'report' | 'block'; message: ChatMessage }
 const NOTICE_MS = 4000;
 
 export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const userId = useUserId() ?? null;
   const club = useClub(clubId);
   const messages = useClubMessages(clubId);
@@ -56,6 +58,14 @@ export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenP
   useEffect(() => {
     if (hasUnknownSender) void refetchClub();
   }, [hasUnknownSender, refetchClub]);
+
+  // Sohbet açıkken gelen her mesaj okunmuş sayılır; çıkarken de son an kaydedilir
+  const markRead = useMarkClubRead(clubId);
+  const newestId = allMessages[0]?.id;
+  useEffect(() => {
+    markRead();
+    return markRead;
+  }, [markRead, newestId]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -196,7 +206,7 @@ export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenP
         <KeyboardAvoidingContainer>
           {messages.isPending ? (
             <View style={styles.center}>
-              <ActivityIndicator color={colors.accent} />
+              <ActivityIndicator color={colors.accentText} />
             </View>
           ) : messages.isError ? (
             <View style={styles.center}>
@@ -231,7 +241,7 @@ export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenP
               }}
               onEndReachedThreshold={0.4}
               ListFooterComponent={
-                messages.isFetchingNextPage ? <ActivityIndicator color={colors.accent} style={styles.older} /> : undefined
+                messages.isFetchingNextPage ? <ActivityIndicator color={colors.accentText} style={styles.older} /> : undefined
               }
               contentContainerStyle={styles.list}
               keyboardDismissMode="on-drag"
@@ -271,6 +281,7 @@ export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenP
 }
 
 function DaySeparator({ label }: { label: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.day}>
       <AppText variant="caption" tone="muted">
@@ -281,6 +292,8 @@ function DaySeparator({ label }: { label: string }) {
 }
 
 function EmptyChat() {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.center}>
       <View style={styles.emptyIcon}>
@@ -296,7 +309,7 @@ function EmptyChat() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: {
     flex: 1,
     backgroundColor: colors.background,
@@ -357,4 +370,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xs,
   },
-});
+}));
