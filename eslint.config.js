@@ -5,6 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    // supabase/functions Deno'da çalışır (npm: içe aktarmaları, Deno küresel nesnesi)
+    ignores: ['dist/*', 'supabase/functions/*'],
   },
 ]);

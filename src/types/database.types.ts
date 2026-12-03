@@ -645,6 +645,42 @@ export type Database = {
           },
         ];
       };
+      room_stays: {
+        Row: {
+          id: number;
+          joined_at: string;
+          left_at: string | null;
+          participant_sid: string;
+          research_id: string;
+          session_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          joined_at: string;
+          left_at?: string | null;
+          participant_sid: string;
+          research_id: string;
+          session_id: string;
+        };
+        Update: {
+          id?: never;
+          joined_at?: string;
+          left_at?: string | null;
+          participant_sid?: string;
+          research_id?: string;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "room_stays_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "club_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       session_attendance: {
         Row: {
           first_joined_at: string;
@@ -897,6 +933,7 @@ export type Database = {
       leave_club: { Args: { p_club_id: string }; Returns: undefined };
       person_compatibility: { Args: { p_user_id: string }; Returns: number };
       rebuild_taste_space: { Args: Record<PropertyKey, never>; Returns: number };
+      record_room_event: { Args: { p_authorization: string; p_body: string }; Returns: string };
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
       schedule_session: {
         Args: {
