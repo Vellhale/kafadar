@@ -178,7 +178,7 @@ Onboarding havuzundaki 48 başlık bu yüzden hem popüler hem "kutuplaştırıc
   ```sql
   select cron.schedule('kafadar-taste-space', '0 4 * * *', 'select public.rebuild_taste_space()');
   ```
-- **Demo:** `npm run db:seed:local` üç zevk profilinden (gişe & bilimkurgu, sanat sineması, yerli komedi & dram) 5'er demo kullanıcı ve doluluğu farklı 5 demo kulüp yükler. Kendi hesabınla onboarding'i tamamlayınca Keşfet'te bu kulüpler sana uyumuna göre sıralanır. Bulut projesine aynı veri `npx supabase db push --linked --include-seed` ile yüklenir; Faz 1 testleri için şu an yüklüdür. Demo verisini silmek için (bulutta SQL Editor'da):
+- **Demo:** `npm run db:seed:local` üç zevk profilinden (gişe & bilimkurgu, sanat sineması, yerli komedi & dram) 10'ar demo kullanıcı ve doluluğu farklı 10 demo kulüp yükler (biri dolu); aktif kulüplerin filmi seçilmiş bir yaklaşan oturumu ve birkaç sohbet mesajı vardır. Tekrar çalıştırmak var olanı değiştirmez, yalnızca süresi geçmiş demo oturumlarını ileri alır; buluta `npm run db:seed:cloud` ile yüklenir. Kendi hesabınla onboarding'i tamamlayınca Keşfet'te bu kulüpler sana uyumuna göre sıralanır. Bulut projesine aynı veri `npx supabase db push --linked --include-seed` ile yüklenir; Faz 1 testleri için şu an yüklüdür. Demo verisini silmek için (bulutta SQL Editor'da):
   ```sql
   delete from public.clubs where created_by in (select id from auth.users where email like 'demo.%@kafadar.test');
   delete from auth.users where email like 'demo.%@kafadar.test';

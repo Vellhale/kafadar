@@ -1,17 +1,22 @@
 -- =============================================================================
--- Yerel geliştirme verisi: 15 demo kullanıcı ve 5 açık kulüp
+-- Demo verisi: 30 demo kullanıcı, 10 kulüp, yaklaşan oturumlar ve sohbet
 -- =============================================================================
--- Üç zevk profili × 5 kişi: "gişe & bilimkurgu", "sanat sineması",
+-- Üç zevk profili × 10 kişi: "gişe & bilimkurgu", "sanat sineması",
 -- "yerli komedi & dram". Her demo kullanıcı profilindeki filmlerin ~%75'ini,
 -- küçük sapmalarla puanlamıştır (deterministik, her çalıştırmada aynı).
--- Demo kullanıcıların kurduğu kulüpler farklı doluluktadır (1–5 üye), böylece
--- keşfet akışında uyum sıralaması, "toplanıyor"/"aktif" durumu ve boş yerler görünür.
+-- Demo kullanıcıların kurduğu kulüpler farklı doluluktadır (1–6 üye), böylece
+-- keşfet akışında uyum sıralaması, "toplanıyor"/"aktif" durumu, boş yerler ve
+-- dolu kulüp görünür. Aktif kulüplerin filmi seçilmiş bir yaklaşan oturumu ve
+-- birkaç sohbet mesajı vardır; kulübe katılan test kullanıcısı boş ekran görmez.
+--
+-- Tekrar çalıştırılabilir: var olan satırlar değişmez. Yalnızca süresi geçmiş
+-- demo oturumları ileri bir tarihe alınır (oturum kartı hep dolu kalsın).
 --
 -- `supabase db reset` sırasında otomatik yüklenir. Çalışan yerel veritabanına:
 --   npm run db:seed:local
 -- Demo hesaplarla giriş yapılamaz (şifreleri yok). Hepsini silmek için:
 --   delete from auth.users where email like 'demo.%@kafadar.test';
--- `supabase db push` bu dosyayı bulut projesine GÖNDERMEZ.
+-- `supabase db push` bu dosyayı bulut projesine GÖNDERMEZ. Buluta yüklemek için: npm run db:seed:cloud
 -- =============================================================================
 
 set client_min_messages = warning;
@@ -42,7 +47,22 @@ insert into demo_users values
   ('demo.ceren@kafadar.test',  'demo.ceren',  'Ceren (demo)',  'yerli', 2),
   ('demo.emre@kafadar.test',   'demo.emre',   'Emre (demo)',   'yerli', 3),
   ('demo.nazli@kafadar.test',  'demo.nazli',  'Nazlı (demo)',  'yerli', 4),
-  ('demo.onur@kafadar.test',   'demo.onur',   'Onur (demo)',   'yerli', 5);
+  ('demo.onur@kafadar.test',   'demo.onur',   'Onur (demo)',   'yerli', 5),
+  ('demo.deniz@kafadar.test',  'demo.deniz',  'Deniz (demo)',  'gise',  6),
+  ('demo.elif@kafadar.test',   'demo.elif',   'Elif (demo)',   'gise',  7),
+  ('demo.baris@kafadar.test',  'demo.baris',  'Barış (demo)',  'gise',  8),
+  ('demo.sude@kafadar.test',   'demo.sude',   'Sude (demo)',   'gise',  9),
+  ('demo.tolga@kafadar.test',  'demo.tolga',  'Tolga (demo)',  'gise',  10),
+  ('demo.ada@kafadar.test',    'demo.ada',    'Ada (demo)',    'sanat', 6),
+  ('demo.kerem@kafadar.test',  'demo.kerem',  'Kerem (demo)',  'sanat', 7),
+  ('demo.lale@kafadar.test',   'demo.lale',   'Lale (demo)',   'sanat', 8),
+  ('demo.umut@kafadar.test',   'demo.umut',   'Umut (demo)',   'sanat', 9),
+  ('demo.yasemin@kafadar.test','demo.yasemin','Yasemin (demo)','sanat', 10),
+  ('demo.hakan@kafadar.test',  'demo.hakan',  'Hakan (demo)',  'yerli', 6),
+  ('demo.gizem@kafadar.test',  'demo.gizem',  'Gizem (demo)',  'yerli', 7),
+  ('demo.serkan@kafadar.test', 'demo.serkan', 'Serkan (demo)', 'yerli', 8),
+  ('demo.pinar@kafadar.test',  'demo.pinar',  'Pınar (demo)',  'yerli', 9),
+  ('demo.volkan@kafadar.test', 'demo.volkan', 'Volkan (demo)', 'yerli', 10);
 
 -- Profil başına temel puanlar (onboarding havuzundaki sıra → puan)
 create temporary table demo_taste (
@@ -131,7 +151,22 @@ insert into demo_clubs values
    array['demo.burak', 'demo.ceren', 'demo.emre']),
   ('kahkaha', 'Kahkaha Kulübü',
    'Haftanın stresini atmak için komedi. Recep İvedik de dahil, yargı yok.',
-   array['demo.nazli', 'demo.onur']);
+   array['demo.nazli', 'demo.onur']),
+  ('kahraman', 'Süper Kahraman Kuşağı',
+   'Marvel, DC ve aradaki her şey. Jenerik sonrası sahneyi beklemeden kalkmayız.',
+   array['demo.deniz', 'demo.elif', 'demo.baris', 'demo.sude', 'demo.tolga', 'demo.mert']),
+  ('festival', 'Festival Günlüğü',
+   'Cannes''dan Altın Portakal''a, ödül sezonunun filmleri. Her ay bir festival seçkisi.',
+   array['demo.ada', 'demo.kerem', 'demo.lale', 'demo.umut', 'demo.yasemin']),
+  ('matine', 'Pazar Matinesi',
+   'Pazar öğleden sonraları ailece izlenecek yerli filmler ve bol çay.',
+   array['demo.hakan', 'demo.gizem', 'demo.serkan', 'demo.pinar']),
+  ('klasikler', 'Klasikler Kulübü',
+   'Baba''dan Taksi Şoförü''ne, herkesin izlemiş gibi yaptığı filmleri gerçekten izliyoruz.',
+   array['demo.kaan', 'demo.defne', 'demo.kerem']),
+  ('geceyarisi', 'Gece Yarısı Seansı',
+   'Gerilim, suç ve uykuyu kaçıran finaller. Işıklar kapalı izlenir.',
+   array['demo.volkan', 'demo.tolga']);
 
 insert into public.clubs (id, name, description, created_by)
 select md5('demo-club:' || dc.slug)::uuid, dc.name, dc.description, md5(dc.members[1] || '@kafadar.test')::uuid
@@ -144,4 +179,83 @@ from demo_clubs dc
 cross join lateral unnest(dc.members) as m(username)
 on conflict (club_id, user_id) do nothing;
 
-drop table demo_users, demo_taste, demo_clubs;
+-- Aktif kulüplerin yaklaşan oturumu (film, kaç gün sonra, saat UTC). Süresi geçmiş demo oturumu
+-- yeniden çalıştırmada ileri alınır; gerçek kullanıcıların planladığı oturumlara dokunulmaz.
+drop table if exists pg_temp.demo_sessions;
+create temporary table demo_sessions (
+  slug text primary key,
+  onboarding_rank smallint not null,
+  starts_in interval not null
+);
+
+insert into demo_sessions values
+  ('festival', 6,  interval '1 day 18 hours'),          -- Parazit
+  ('nolan',    4,  interval '2 days 18 hours'),         -- Başlangıç
+  ('kahraman', 21, interval '3 days 17 hours 30 minutes'), -- Avengers: Endgame
+  ('yavas',    22, interval '4 days 17 hours'),         -- Bir Zamanlar Anadolu'da
+  ('matine',   29, interval '5 days 12 hours');         -- Vizontele
+
+insert into public.club_sessions (id, club_id, starts_at, duration_minutes, livekit_room, created_by, title_id)
+select md5('demo-session:' || ds.slug)::uuid,
+       c.id,
+       date_trunc('day', now()) + ds.starts_in,
+       60,
+       'kafadar-' || md5('demo-session:' || ds.slug)::uuid,
+       c.created_by,
+       t.id
+  from demo_sessions ds
+  join public.clubs c on c.id = md5('demo-club:' || ds.slug)::uuid
+  join public.titles t on t.onboarding_rank = ds.onboarding_rank
+ where c.status = 'active'
+on conflict (id) do update
+   set starts_at = excluded.starts_at, status = 'scheduled', ended_at = null, announced_at = null, reminded_at = null
+ where public.club_sessions.starts_at + make_interval(mins => public.club_sessions.duration_minutes) < now();
+
+-- Kulüp sohbetleri: oturumun filmini konuşan birkaç mesaj
+drop table if exists pg_temp.demo_chat;
+create temporary table demo_chat (
+  slug text not null,
+  n integer not null,
+  username text not null,
+  body text not null,
+  minutes_ago integer not null,
+  primary key (slug, n)
+);
+
+insert into demo_chat values
+  ('nolan', 1, 'demo.arda',  'Bu ay Başlangıç''ı yeniden izliyoruz. Topaç düştü mü düşmedi mi, cumartesi karara bağlıyoruz.', 2900),
+  ('nolan', 2, 'demo.selin', 'Düşmedi. Tartışmaya kapalıyım :)', 2880),
+  ('nolan', 3, 'demo.kaan',  'Ben bu sefer yalnızca müziklere dikkat ederek izleyeceğim.', 1500),
+  ('nolan', 4, 'demo.ece',   'Dün izledim, otel koridoru sahnesi hâlâ inanılmaz.', 320),
+  ('nolan', 5, 'demo.arda',  'Süper. Oturumdan önce izlemeyen kalmasın.', 95),
+  ('yavas', 1, 'demo.defne', 'Sıradaki film Bir Zamanlar Anadolu''da. Uzun ama her dakikasına değer.', 4300),
+  ('yavas', 2, 'demo.bora',  'Elma sahnesini konuşmak için sabırsızlanıyorum.', 4100),
+  ('yavas', 3, 'demo.zeynep','İlk kez izleyeceğim, sürpriz bozmayın lütfen.', 2600),
+  ('yavas', 4, 'demo.can',   'Bozmuyoruz. Yalnız çayını hazırla, acele eden bir film değil.', 2550),
+  ('yavas', 5, 'demo.ilgaz', 'Ben izledim. Doktorun son bakışı üzerine en az yarım saat konuşuruz.', 600),
+  ('kahraman', 1, 'demo.deniz', 'Endgame gecesi geliyor. Üç saat, molasız.', 3400),
+  ('kahraman', 2, 'demo.elif',  'Önce Sonsuzluk Savaşı''nı izlemek şart mı?', 3300),
+  ('kahraman', 3, 'demo.baris', 'Şart değil ama izlersen final çok daha iyi oturuyor.', 3250),
+  ('kahraman', 4, 'demo.sude',  'Ben hazırım. Mendilleri de aldım.', 900),
+  ('kahraman', 5, 'demo.mert',  'Kulüp doldu bu arada, altı kişiyiz. Tam kadro.', 400),
+  ('kahraman', 6, 'demo.tolga', 'O zaman herkes oturuma gelsin, bahane yok.', 380),
+  ('festival', 1, 'demo.ada',     'Bu ayın filmi Parazit. Yarın akşam konuşuyoruz.', 2000),
+  ('festival', 2, 'demo.kerem',   'Üçüncü kez izledim, merdivenleri saymaya başladım.', 1700),
+  ('festival', 3, 'demo.lale',    'Yağmur sahnesinden sonra filmin tonu tamamen değişiyor, bunu konuşalım.', 1100),
+  ('festival', 4, 'demo.umut',    'Gelecek ay için önerim Kuru Otlar Üstüne.', 240),
+  ('festival', 5, 'demo.yasemin', 'Katılıyorum. Önce yarını atlatalım :)', 200),
+  ('matine', 1, 'demo.hakan',  'Pazar günü Vizontele var. Kim geliyor?', 3000),
+  ('matine', 2, 'demo.gizem',  'Ben varım. Deli Emin''siz pazar olmaz.', 2950),
+  ('matine', 3, 'demo.serkan', 'Annemle izledik, ikimiz de aynı yerde güldük.', 1300),
+  ('matine', 4, 'demo.pinar',  'Devamını da izleyelim mi sonraki ay?', 500);
+
+insert into public.chat_messages (id, club_id, sender_id, body, created_at)
+select md5('demo-chat:' || dc.slug || ':' || dc.n)::uuid,
+       md5('demo-club:' || dc.slug)::uuid,
+       md5(dc.username || '@kafadar.test')::uuid,
+       dc.body,
+       now() - make_interval(mins => dc.minutes_ago)
+  from demo_chat dc
+on conflict (id) do nothing;
+
+drop table demo_users, demo_taste, demo_clubs, demo_sessions, demo_chat;

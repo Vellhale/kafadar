@@ -117,19 +117,24 @@ describe('zevk vektörü ve uyum skoru', () => {
 describe('demo verisi ve öneriler', () => {
   let seeker;
 
-  it('seed.sql 15 demo kullanıcı ve 5 kulüp yükler; tekrar çalıştırmak bir şey değiştirmez', async () => {
+  it('seed.sql 30 demo kullanıcı ve 10 kulüp yükler; tekrar çalıştırmak bir şey değiştirmez', async () => {
     const snapshot = () =>
       one(`select
              (select count(*)::int from public.profiles where username like 'demo.%' and onboarding_completed_at is not null) as users,
              (select count(*)::int from public.ratings) as ratings,
              (select count(*)::int from public.clubs) as clubs,
-             (select count(*)::int from public.club_members) as members`);
+             (select count(*)::int from public.club_members) as members,
+             (select count(*)::int from public.club_sessions) as sessions,
+             (select count(*)::int from public.chat_messages) as messages`);
     await db.exec(SEED_SQL);
     const first = await snapshot();
     await db.exec(SEED_SQL);
     assert.deepEqual(await snapshot(), first);
-    assert.equal(first.users, 15);
-    assert.equal(first.clubs, 5);
+    assert.equal(first.users, 30);
+    assert.equal(first.clubs, 10);
+    // Yalnızca aktif kulüplerin oturumu olur; her birinin filmi seçilidir
+    assert.equal(first.sessions, 5);
+    assert.equal(first.messages, 25);
   });
 
   it('kulüp durumu üye sayısından gelir: 4+ aktif, daha azı toplanıyor', async () => {
@@ -144,13 +149,19 @@ describe('demo verisi ve öneriler', () => {
       'Yavaş Sinema': 'active',
       'Yeşilçam Akşamları': 'forming',
       'Kahkaha Kulübü': 'forming',
+      'Süper Kahraman Kuşağı': 'active',
+      'Festival Günlüğü': 'active',
+      'Pazar Matinesi': 'active',
+      'Klasikler Kulübü': 'forming',
+      'Gece Yarısı Seansı': 'forming',
     });
   });
 
   it('gişe zevkli kullanıcıya önce gişe kulüpleri önerilir', async () => {
     seeker = await createRater('seeker', variant(GISE, 60));
     const recommendations = await as(seeker, () => rows('select * from public.get_club_recommendations()'));
-    assert.equal(recommendations.length, 5);
+    // 10 kulüpten biri (Süper Kahraman Kuşağı) dolu olduğu için önerilmez
+    assert.equal(recommendations.length, 9);
     assert.deepEqual(
       recommendations.slice(0, 2).map((club) => club.name).sort(),
       ['Bilimkurgu Gecesi', 'Nolan Hayranları'],
@@ -165,7 +176,7 @@ describe('demo verisi ve öneriler', () => {
   it('benzer kafadarlar aynı zevk profilinden gelir', async () => {
     const people = await as(seeker, () => rows('select * from public.get_similar_people(5)'));
     assert.equal(people.length, 5);
-    const giseUsers = ['demo.arda', 'demo.selin', 'demo.kaan', 'demo.ece', 'demo.mert'];
+    const giseUsers = ['arda', 'selin', 'kaan', 'ece', 'mert', 'deniz', 'elif', 'baris', 'sude', 'tolga'].map((name) => `demo.${name}`);
     assert.ok(people.every((person) => giseUsers.includes(person.username)), people.map((p) => p.username).join(', '));
   });
 
