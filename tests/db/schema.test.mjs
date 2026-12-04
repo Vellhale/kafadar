@@ -201,6 +201,29 @@ describe('manuel puanlama ve onboarding kuralları', () => {
 });
 
 describe('CSV içe aktarımı (import_ratings)', () => {
+  // Supabase, PostgREST bağlantılarında safeupdate yükler: WHERE'siz UPDATE/DELETE reddedilir.
+  // PGlite'ta bu koruma olmadığı için fonksiyon gövdelerini burada tarıyoruz.
+  it("hiçbir fonksiyonda WHERE'siz UPDATE ya da DELETE yoktur", async () => {
+    const functions = await rows(
+      `select n.nspname || '.' || p.proname as name, p.prosrc as source
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('public', 'private') and p.prokind = 'f'`,
+    );
+    const offenders = [];
+    for (const { name, source } of functions) {
+      const code = source.replace(/--.*$/gm, '');
+      for (const match of code.matchAll(/\b(?:update\s+(?:only\s+)?[\w.]+(?:\s+(?:as\s+)?\w+)?\s+set|delete\s+from)\b[^;]*/gi)) {
+        const before = code.slice(Math.max(0, match.index - 12), match.index);
+        if (/\bdo\s+$/i.test(before)) continue; // on conflict ... do update
+        // Alt sorgudaki WHERE sayılmaz: parantez içlerini at
+        let statement = match[0];
+        while (/\([^()]*\)/.test(statement)) statement = statement.replace(/\([^()]*\)/g, '');
+        if (!/\bwhere\b/i.test(statement)) offenders.push(`${name}: ${match[0].trim().slice(0, 60)}`);
+      }
+    }
+    assert.deepEqual(offenders, []);
+  });
+
   it('Letterboxd partisini içe aktarır ve istatistik döner', () =>
     as(user.ada, async () => {
       const items = [
