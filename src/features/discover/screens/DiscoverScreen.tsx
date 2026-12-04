@@ -67,7 +67,8 @@ export function DiscoverScreen({
   const refresh = () => {
     void clubs.refetch();
     void people.refetch();
-    void nextSession.refetch();
+    // Kulübü olmayan kullanıcıda bu sorgu kapalıdır; kapalı sorgu yeniden çağrılmaz
+    if (myClubs.data?.length) void nextSession.refetch();
   };
 
   return (

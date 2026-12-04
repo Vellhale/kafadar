@@ -11,9 +11,9 @@ import {
 } from '@livekit/react-native';
 import { ConnectionState, type Participant } from 'livekit-client';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, PermissionsAndroid, Platform, Pressable, ScrollView, View } from 'react-native';
+import { PermissionsAndroid, Platform, Pressable, ScrollView, View } from 'react-native';
 
-import { AppText, Avatar } from '@/components/ui';
+import { AppText, Avatar, Reel } from '@/components/ui';
 import { firstName } from '@/lib/text';
 import { useNow } from '@/lib/useNow';
 import { makeStyles, radius, spacing, useColors } from '@/theme';
@@ -34,7 +34,6 @@ type VoiceRoomProps = {
 };
 
 export default function VoiceRoom({ access, avatars, onLeave, onEnded }: VoiceRoomProps) {
-  const colors = useColors();
   const styles = useStyles();
   const [ready, setReady] = useState(false);
   const [micAllowed, setMicAllowed] = useState(false);
@@ -72,7 +71,7 @@ export default function VoiceRoom({ access, avatars, onLeave, onEnded }: VoiceRo
   if (!ready) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.accentText} />
+        <Reel />
         <AppText tone="muted">Ses hazırlanıyor…</AppText>
       </View>
     );

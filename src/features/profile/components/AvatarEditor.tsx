@@ -1,6 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Avatar, Button } from '@/components/ui';
+import { AppText, Avatar, Button, Reel } from '@/components/ui';
 import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
 import { spacing, useColors } from '@/theme';
@@ -45,7 +45,7 @@ export function AvatarEditor({ name }: AvatarEditorProps) {
         <Avatar name={name} seed={profile.data.id} uri={uri} size={SIZE} ring />
         {busy ? (
           <View style={styles.busy}>
-            <ActivityIndicator color={colors.text} />
+            <Reel size={26} color={colors.text} />
           </View>
         ) : null}
       </Pressable>

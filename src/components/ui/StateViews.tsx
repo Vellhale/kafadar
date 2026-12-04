@@ -1,16 +1,16 @@
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { makeStyles, spacing, useColors } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
+import { Reel } from './Reel';
 
 export function LoadingView({ label }: { label?: string }) {
-  const colors = useColors();
   const styles = useStyles();
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.accentText} size="large" />
+      <Reel size={52} />
       {label ? (
         <AppText tone="muted" align="center">
           {label}

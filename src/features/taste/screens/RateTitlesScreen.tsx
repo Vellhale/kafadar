@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppText, Button, ChoiceChip, ErrorView, LoadingView, ProgressBar, Screen } from '@/components/ui';
+import { AppText, Button, ChoiceChip, ErrorView, LoadingView, ProgressBar, Reel, Screen } from '@/components/ui';
 import { toUserMessage } from '@/lib/errors';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { makeStyles, radius, spacing, useColors } from '@/theme';
@@ -177,7 +177,7 @@ export function RateTitlesScreen({
         }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator color={colors.accentText} style={styles.loader} />
+            <Reel style={styles.loader} />
           ) : listing.isError ? (
             <View style={styles.empty}>
               <AppText tone="danger" align="center">
@@ -192,7 +192,7 @@ export function RateTitlesScreen({
           )
         }
         ListFooterComponent={
-          !searching && catalog.isFetchingNextPage ? <ActivityIndicator color={colors.accentText} style={styles.loader} /> : undefined
+          !searching && catalog.isFetchingNextPage ? <Reel style={styles.loader} /> : undefined
         }
         renderSectionHeader={({ section }) => (
           <AppText variant="overline" tone="muted" style={styles.sectionHeader}>

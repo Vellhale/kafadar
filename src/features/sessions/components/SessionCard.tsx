@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ActionSheet, AppText, Button, Chip } from '@/components/ui';
+import { ActionSheet, AppText, Button, Chip, Reel } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
 import type { ClubMemberPreview } from '@/features/clubs/api';
 import { formatClock } from '@/lib/dates';
@@ -27,7 +27,6 @@ type SessionCardProps = {
 
 /** Kulüp sayfasında sıradaki sesli oturum: planla, geri sayım, katıl, iptal. */
 export function SessionCard({ clubId, clubActive, members, onSchedule, onJoin }: SessionCardProps) {
-  const colors = useColors();
   const styles = useStyles();
   const userId = useUserId();
   const now = useNow();
@@ -38,7 +37,7 @@ export function SessionCard({ clubId, clubActive, members, onSchedule, onJoin }:
   if (upcoming.isPending) {
     return (
       <View style={[styles.card, styles.loading]}>
-        <ActivityIndicator color={colors.accentText} />
+        <Reel />
       </View>
     );
   }

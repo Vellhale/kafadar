@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { makeStyles, spacing, useColors } from '@/theme';
+import { makeStyles, spacing } from '@/theme';
 
 import { KeyboardAvoidingContainer } from './KeyboardAvoidingContainer';
+import { RefreshableScrollView } from './RefreshableScrollView';
 
 type ScreenProps = {
   children: ReactNode;
@@ -29,29 +30,26 @@ export function Screen({
   refreshing = false,
   onRefresh,
 }: ScreenProps) {
-  const colors = useColors();
   const styles = useStyles();
   return (
     <SafeAreaView style={styles.root} edges={edges}>
       <KeyboardAvoidingContainer>
         {scroll ? (
-          <ScrollView
-            style={styles.fill}
-            contentContainerStyle={[styles.content, contentStyle]}
-            keyboardShouldPersistTaps="handled"
-            refreshControl={
-              onRefresh ? (
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={colors.accentText}
-                  colors={[colors.accent]}
-                  progressBackgroundColor={colors.surfaceRaised}
-                />
-              ) : undefined
-            }>
-            {children}
-          </ScrollView>
+          onRefresh ? (
+            <RefreshableScrollView
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              contentContainerStyle={[styles.content, contentStyle]}>
+              {children}
+            </RefreshableScrollView>
+          ) : (
+            <ScrollView
+              style={styles.fill}
+              contentContainerStyle={[styles.content, contentStyle]}
+              keyboardShouldPersistTaps="handled">
+              {children}
+            </ScrollView>
+          )
         ) : (
           <View style={[styles.fill, styles.content, contentStyle]}>{children}</View>
         )}

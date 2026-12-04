@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, View } from 'react-native';
+import { FlatList, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, KeyboardAvoidingContainer, TextField } from '@/components/ui';
+import { AppText, KeyboardAvoidingContainer, Reel, TextField } from '@/components/ui';
 import { Poster } from '@/features/taste/components/Poster';
 import { TITLE_SEARCH_MIN_LENGTH } from '@/features/taste/constants';
 import { formatTitleDetails, normalizeTitle, titleStartsWith } from '@/features/taste/format';
@@ -96,7 +96,7 @@ export function FilmPicker({ visible, onSelect, onClose }: FilmPickerProps) {
             renderItem={({ item }) => <FilmRow film={item} onPress={() => choose(item)} />}
             ListEmptyComponent={
               loading ? (
-                <ActivityIndicator color={colors.accentText} style={styles.loader} />
+                <Reel style={styles.loader} />
               ) : searching ? (
                 <AppText tone="muted">“{term}” katalogda yok.</AppText>
               ) : undefined
@@ -111,7 +111,7 @@ export function FilmPicker({ visible, onSelect, onClose }: FilmPickerProps) {
                     accessibilityLabel={`${typed} filmini kataloğa ekle`}
                     style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
                     {add.isPending ? (
-                      <ActivityIndicator color={colors.accentText} />
+                      <Reel />
                     ) : (
                       <Ionicons name="add-circle-outline" size={22} color={colors.accentText} />
                     )}

@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { lazy, Suspense, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Button } from '@/components/ui';
+import { AppText, Button, Reel } from '@/components/ui';
 import { useClub } from '@/features/clubs/queries';
 import { avatarUrl } from '@/lib/avatars';
 import { toUserMessage } from '@/lib/errors';
@@ -85,11 +85,10 @@ export function VoiceRoomScreen({ clubId, sessionId, onLeave }: VoiceRoomScreenP
 }
 
 function Loading({ label }: { label: string }) {
-  const colors = useColors();
   const styles = useStyles();
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.accentText} />
+      <Reel />
       <AppText tone="muted">{label}</AppText>
     </View>
   );

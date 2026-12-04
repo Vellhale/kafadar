@@ -11,6 +11,7 @@ export { KeyboardAvoidingContainer } from './KeyboardAvoidingContainer';
 export { Appear, CardSkeleton, CountUp, Skeleton } from './Motion';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
 export { ProgressBar } from './ProgressBar';
+export { LaunchOverlay, Reel } from './Reel';
 export { Screen } from './Screen';
 export { ScreenHeader } from './ScreenHeader';
 export { SectionHeader } from './SectionHeader';

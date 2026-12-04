@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles, radius, spacing, useColors, type Colors } from '@/theme';
 
@@ -8,6 +8,7 @@ import { hapticTap } from '@/lib/haptics';
 
 import { AppText } from './AppText';
 import { PressableScale, type PressableScaleProps } from './PressableScale';
+import { Reel } from './Reel';
 
 /**
  * 'primary': ekranın tek ana eylemi · 'secondary': nötr dolgu · 'tinted': vurgu renginde yumuşak dolgu ·
@@ -64,7 +65,7 @@ export function Button({
       style={[styles.base, size === 'sm' && styles.small, variantStyle[variant], isDisabled && styles.disabled, style]}
       {...rest}>
       {loading ? (
-        <ActivityIndicator color={labelColor[variant]} size={size === 'sm' ? 'small' : undefined} />
+        <Reel size={size === 'sm' ? 18 : 24} color={labelColor[variant]} />
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={size === 'sm' ? 15 : 19} color={labelColor[variant]} /> : null}

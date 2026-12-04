@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ActionSheet, AppText, Button, ErrorView, KeyboardAvoidingContainer, LoadingView } from '@/components/ui';
+import { ActionSheet, AppText, Button, ErrorView, KeyboardAvoidingContainer, LoadingView, Reel } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { ClubCover } from '@/features/clubs/components/ClubCover';
 import { useClub } from '@/features/clubs/queries';
@@ -206,7 +206,7 @@ export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenP
         <KeyboardAvoidingContainer>
           {messages.isPending ? (
             <View style={styles.center}>
-              <ActivityIndicator color={colors.accentText} />
+              <Reel />
             </View>
           ) : messages.isError ? (
             <View style={styles.center}>
@@ -241,7 +241,7 @@ export function ClubChatScreen({ clubId, onBack, onOpenPerson }: ClubChatScreenP
               }}
               onEndReachedThreshold={0.4}
               ListFooterComponent={
-                messages.isFetchingNextPage ? <ActivityIndicator color={colors.accentText} style={styles.older} /> : undefined
+                messages.isFetchingNextPage ? <Reel style={styles.older} /> : undefined
               }
               contentContainerStyle={styles.list}
               keyboardDismissMode="on-drag"
