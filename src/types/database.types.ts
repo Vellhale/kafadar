@@ -3,6 +3,63 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      acquaintance_answers: {
+        Row: {
+          answered_at: string;
+          club_id: string;
+          members_asked: number;
+          research_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string;
+          club_id: string;
+          members_asked: number;
+          research_id: string;
+        };
+        Update: {
+          answered_at?: string;
+          club_id?: string;
+          members_asked?: number;
+          research_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "acquaintance_answers_club_id_fkey";
+            columns: ["club_id"];
+            isOneToOne: false;
+            referencedRelation: "clubs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      acquaintance_known: {
+        Row: {
+          club_id: string;
+          known_research_id: string;
+          research_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          club_id: string;
+          known_research_id: string;
+          research_id: string;
+        };
+        Update: {
+          club_id?: string;
+          known_research_id?: string;
+          research_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "acquaintance_known_club_id_research_id_fkey";
+            columns: ["club_id", "research_id"];
+            isOneToOne: false;
+            referencedRelation: "acquaintance_answers";
+            referencedColumns: ["club_id", "research_id"];
+          },
+        ];
+      };
       ad_rewards: {
         Row: {
           created_at: string;
@@ -439,6 +496,46 @@ export type Database = {
           },
         ];
       };
+      perceived_similarity: {
+        Row: {
+          answered_at: string;
+          club_id: string;
+          first_session_id: string | null;
+          research_id: string;
+          score: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string;
+          club_id: string;
+          first_session_id?: string | null;
+          research_id: string;
+          score: number;
+        };
+        Update: {
+          answered_at?: string;
+          club_id?: string;
+          first_session_id?: string | null;
+          research_id?: string;
+          score?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "perceived_similarity_club_id_fkey";
+            columns: ["club_id"];
+            isOneToOne: false;
+            referencedRelation: "clubs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "perceived_similarity_first_session_id_fkey";
+            columns: ["first_session_id"];
+            isOneToOne: false;
+            referencedRelation: "club_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           age_verification_method: Database["public"]["Enums"]["age_verification_method"] | null;
@@ -502,6 +599,40 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "push_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      question_reminders: {
+        Row: {
+          club_id: string;
+          sent_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          club_id: string;
+          sent_at?: string;
+          user_id: string;
+        };
+        Update: {
+          club_id?: string;
+          sent_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "question_reminders_club_id_fkey";
+            columns: ["club_id"];
+            isOneToOne: false;
+            referencedRelation: "clubs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "question_reminders_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
@@ -885,6 +1016,8 @@ export type Database = {
     };
     Functions: {
       add_title: { Args: { p_release_year?: number; p_title: string }; Returns: number };
+      answer_acquaintance: { Args: { p_club_id: string; p_known: string[] }; Returns: undefined };
+      answer_similarity: { Args: { p_club_id: string; p_score: number }; Returns: undefined };
       cancel_session: { Args: { p_session_id: string }; Returns: undefined };
       claim_ad_reward: { Args: Record<PropertyKey, never>; Returns: number };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
@@ -900,6 +1033,7 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      get_club_questions: { Args: { p_club_id: string }; Returns: Json };
       get_club_recommendations: {
         Args: { p_limit?: number };
         Returns: Database["public"]["CompositeTypes"]["club_card"][];
@@ -1016,6 +1150,7 @@ export type Database = {
         };
         Returns: string;
       };
+      send_question_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       send_session_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       set_avatar: { Args: { p_path?: string }; Returns: string };
       submit_age_verification: {

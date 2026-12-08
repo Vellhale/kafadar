@@ -7,6 +7,7 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { NotificationPrompt } from '@/features/notifications/components/NotificationPrompt';
 import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
 import { ClubUpgradeCard } from '@/features/premium/components/ClubUpgradeCard';
+import { ClubQuestionCard } from '@/features/research/components/ClubQuestionCard';
 import { SessionCard } from '@/features/sessions/components/SessionCard';
 import { compatibilityLabel } from '@/features/taste/compatibility';
 import { avatarUrl } from '@/lib/avatars';
@@ -159,6 +160,7 @@ export function ClubDetailScreen({
 
         {data.isMember ? (
           <>
+            <ClubQuestionCard clubId={clubId} />
             <SessionCard
               clubId={clubId}
               clubActive={data.memberCount >= MIN_ACTIVE_MEMBERS}
