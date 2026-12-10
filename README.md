@@ -13,6 +13,14 @@ konuşur.
 
 **Tanıtım videosu:** [docs/gorseller/kafadar-tanitim.mp4](docs/gorseller/kafadar-tanitim.mp4) (1,5 dakika). Ekranlardaki kişiler ve kulüpler demo verisidir.
 
+## Dene
+
+Android için test sürümü: **[Kafadar Test 1.3.0 APK'yı indir](https://github.com/Vellhale/kafadar/releases/latest/download/kafadar-test-1.3.0.apk)** (76 MB)
+
+- Telefonda dosyayı açınca Android "bilinmeyen kaynaklardan yükleme" izni ister; bu izin, APK'yı indirdiğin uygulama (tarayıcı ya da dosya yöneticisi) için verilir.
+- Uygulama, demo kulüplerin ve kişilerin olduğu test sunucusuna bağlanır. Kayıt olurken gerçek bir e-posta gerekmez, e-posta doğrulaması kapalıdır.
+- Yaş doğrulaması bu sürümde taklittir: "e-Devlet ile doğrula" adımı gerçek bir sorgu yapmaz.
+
 ## Öne çıkanlar
 
 - **Zevk eşleştirmesi:** Uyum, iki kişinin ortak izlediği filmlere verdiği puanlardan hesaplanır; kulüp önerileri kişinin üyelerle ortalama uyumuna göre sıralanır. Letterboxd ve Netflix geçmişi içe aktarılabilir.
