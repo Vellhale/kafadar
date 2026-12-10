@@ -1,8 +1,31 @@
 # Kafadar
 
-Beğeni eşleşmeli film kulübü: filmi kendi zamanında izle, sohbeti zevkine yakın 4–6 kişilik kulübünle planlı oturumlarda yap.
+Film zevkine göre arkadaş bulduran bir film kulübü uygulaması. Puanlarını aktarırsın, uygulama zevki sana en çok benzeyen
+insanları ve 4–6 kişilik kulüpleri öne çıkarır. Kulüpte herkes filmi kendi zamanında izler, sonra planlı bir sesli oturumda
+konuşur.
 
-Bu depo **Faz 1** (geliştirme / doğrulama prototipi) kodudur ve Android hedeflidir. Mimari, veri modeli ve Faz 2 sınırları için: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+<p>
+  <img src="docs/gorseller/kesfet.png" width="200" alt="Keşfet: zevki benzeyen kişiler ve kulüpler">
+  <img src="docs/gorseller/katilma-istegi.png" width="200" alt="Kulüp sayfası ve katılma isteği">
+  <img src="docs/gorseller/oturum.png" width="200" alt="Sıradaki oturum kartı">
+  <img src="docs/gorseller/sohbet.png" width="200" alt="Kulüp sohbeti">
+</p>
+
+**Tanıtım videosu:** [docs/gorseller/kafadar-tanitim.mp4](docs/gorseller/kafadar-tanitim.mp4) (1,5 dakika). Ekranlardaki kişiler ve kulüpler demo verisidir.
+
+## Öne çıkanlar
+
+- **Zevk eşleştirmesi:** Uyum, iki kişinin ortak izlediği filmlere verdiği puanlardan hesaplanır; kulüp önerileri kişinin üyelerle ortalama uyumuna göre sıralanır. Letterboxd ve Netflix geçmişi içe aktarılabilir.
+- **Küçük kulüpler ve sesli oturumlar:** En fazla 6 kişi. Kulüp bir film ve saat seçer, oda oturumdan önce açılır, bildirim gelir. Ses LiveKit üzerinden.
+- **Katılma istekleri ve moderatörler:** Kulüp herkese açık ya da onayla katılımlı olabilir.
+- **Araştırma için ölçüm:** Uygulama, "zevk benzerliği küçük gruplarda katılımı ve kulüpte kalmayı öngörüyor mu?" sorusunu sahada sınamak için geliştirildi. Üyelik olayları, uyum anlık görüntüleri, odada kalma süresi ve iki kısa uygulama içi soru kaydedilir; kayıtlar hesap yerine rastgele bir araştırma kimliğiyle tutulur.
+- **Güvenlik veritabanında:** Kurallar istemcide kullanıcı deneyimi için, veritabanında (RLS, CHECK, RPC) güvenlik için iki kez uygulanır. Veritabanı kuralları PGlite üzerinde çalışan 200'ü aşkın testle denenir.
+
+**Teknoloji:** Expo (React Native), Expo Router, TanStack Query, Supabase (Postgres, RLS, pg_cron, Edge Functions), LiveKit, EAS.
+
+**Durum:** Faz 1 prototipi, Android. e-Devlet yaş doğrulaması, ödemeler ve reklamlar bu aşamada açıkça işaretlenmiş taklitlerdir (Faz 2'de gerçeklerine geçilecek). Film kataloğu Wikidata'dan (CC0) aktarılır.
+
+Mimari, veri modeli ve Faz 2 sınırları için: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Kurulum
 
