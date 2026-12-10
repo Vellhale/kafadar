@@ -10,6 +10,7 @@ import { fieldErrors } from '@/lib/validation';
 import { makeStyles, radius, spacing, useColors } from '@/theme';
 
 import { ClubCover } from '../components/ClubCover';
+import { JoinPolicyPicker } from '../components/JoinPolicyPicker';
 import { MAX_CLUB_MEMBERS, MIN_ACTIVE_MEMBERS } from '../constants';
 import { useCreateClub } from '../queries';
 import { createClubSchema, type CreateClubValues } from '../schema';
@@ -25,7 +26,7 @@ export function CreateClubScreen({ onCreated, onWatchAd, onSeePlans }: CreateClu
   const styles = useStyles();
   const create = useCreateClub();
   const allowance = useClubAllowance();
-  const [values, setValues] = useState<CreateClubValues>({ name: '', description: '' });
+  const [values, setValues] = useState<CreateClubValues>({ name: '', description: '', joinPolicy: 'approval' });
   const [errors, setErrors] = useState<Partial<Record<keyof CreateClubValues, string>>>({});
   // Sınır sunucuda da denetlenir: başka bir cihazdan katılınmışsa sunucunun hatası da aynı uyarıyı gösterir
   const limitError = isErrorKey(create.error, 'CLUB_LIMIT_REACHED');
@@ -81,6 +82,10 @@ export function CreateClubScreen({ onCreated, onWatchAd, onSeePlans }: CreateClu
         multiline
         maxLength={280}
         style={styles.description}
+      />
+      <JoinPolicyPicker
+        value={values.joinPolicy}
+        onChange={(joinPolicy) => setValues((current) => ({ ...current, joinPolicy }))}
       />
 
       <View style={styles.info}>

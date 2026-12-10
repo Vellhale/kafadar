@@ -59,7 +59,7 @@ Android telefonda Expo Go ile QR kodunu okut ya da emülatör açıksa terminald
 | `npm test` | Birim testleri (CSV ayrıştırıcı, onboarding adımları, uyum yüzdesi, sohbet zaman çizelgesi, oturum saatleri, başlık eşleştirme, premium fiyat ve abonelik hesapları, tarih ve metin yardımcıları) |
 | `npm run db:test` | Şema, uyum, kulüp kuralı, oturumun filmi, bildirim, ölçüm, geri bildirim, profil fotoğrafı, reklam ödülü ve hesap silme testleri. Supabase'i PGlite üzerinde taklit eder, Docker gerekmez |
 | `npm run db:migrate:local` | Yeni migration'ları çalışan yerel Supabase'e uygular |
-| `npm run db:seed:local` | Yerel veritabanına 30 demo kullanıcı, 10 demo kulüp, yaklaşan oturumlar ve sohbet mesajları yükler |
+| `npm run db:seed:local` | Yerel veritabanına 30 demo kullanıcı, 11 demo kulüp (biri onayla katılımlı, bekleyen isteklerle), yaklaşan oturumlar ve sohbet mesajları yükler |
 | `npm run db:seed:cloud` | Aynı demo verisini bulut projesine yükler; tekrar çalıştırmak süresi geçmiş demo oturumlarını ileri alır |
 | `npm run voice:configure:local` | `.env.livekit` içindeki LiveKit adresini ve anahtarlarını yerel Supabase Vault'una yazar |
 | `npm run voice:configure:cloud` | Aynı değerleri bağlı bulut projesinin Vault'una yazar (önce `npx supabase link`) |

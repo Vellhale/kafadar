@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Avatar, Button, Chip, ErrorView, LoadingView } from '@/components/ui';
+import { ActionSheet, AppText, Avatar, Button, Chip, ErrorView, LoadingView } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { NotificationPrompt } from '@/features/notifications/components/NotificationPrompt';
 import { ClubLimitNotice } from '@/features/premium/components/ClubLimitNotice';
@@ -14,10 +15,14 @@ import { avatarUrl } from '@/lib/avatars';
 import { isErrorKey, toUserMessage } from '@/lib/errors';
 import { makeStyles, radius, spacing, useColors } from '@/theme';
 
+import type { ClubMemberPreview } from '../api';
 import { ClubCover, coverPalette } from '../components/ClubCover';
+import { JoinPolicyPicker } from '../components/JoinPolicyPicker';
+import { JoinRequestPanel } from '../components/JoinRequestPanel';
+import { JoinRequestsCard } from '../components/JoinRequestsCard';
 import { MAX_CLUB_MEMBERS, MIN_ACTIVE_MEMBERS } from '../constants';
 import { clubStatusLabel } from '../format';
-import { useClub, useJoinClub, useLeaveClub } from '../queries';
+import { useClub, useJoinClub, useLeaveClub, useSetJoinPolicy, useSetModerator } from '../queries';
 
 type ClubDetailScreenProps = {
   clubId: string;
@@ -49,6 +54,10 @@ export function ClubDetailScreen({
   const club = useClub(clubId);
   const join = useJoinClub();
   const leave = useLeaveClub();
+  const setPolicy = useSetJoinPolicy(clubId);
+  const setModerator = useSetModerator(clubId);
+  // Yönetici bir üyeye dokununca açılan seçenekler
+  const [managed, setManaged] = useState<ClubMemberPreview | null>(null);
 
   if (club.isPending) return <LoadingView />;
   if (club.isError) {
@@ -67,6 +76,9 @@ export function ClubDetailScreen({
   const data = club.data;
   const full = data.memberCount >= MAX_CLUB_MEMBERS;
   const actionError = join.error ?? leave.error;
+  const isOwner = data.myRole === 'owner';
+  const canModerate = isOwner || data.myRole === 'moderator';
+  const managedName = managed ? (managed.displayName ?? managed.username ?? 'Kafadar') : '';
 
   const confirmLeave = () => {
     const isLastMember = data.memberCount === 1;
@@ -107,6 +119,7 @@ export function ClubDetailScreen({
               label={clubStatusLabel(data.memberCount)}
               tone={data.memberCount >= MIN_ACTIVE_MEMBERS ? 'success' : 'neutral'}
             />
+            {data.joinPolicy === 'approval' ? <Chip label="Onayla katılım" icon="lock-closed-outline" /> : null}
           </View>
         </View>
 
@@ -134,6 +147,8 @@ export function ClubDetailScreen({
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.textSubtle} />
           </Pressable>
+        ) : data.joinPolicy === 'approval' ? (
+          <JoinRequestPanel club={data} onWatchAd={onWatchAd} onSeePlans={onSeePlans} />
         ) : (
           <Button
             title={full ? 'Kulüp dolu' : 'Kulübe katıl'}
@@ -160,6 +175,9 @@ export function ClubDetailScreen({
 
         {data.isMember ? (
           <>
+            {canModerate ? (
+              <JoinRequestsCard clubId={clubId} memberCount={data.memberCount} onOpenPerson={onOpenPerson} />
+            ) : null}
             <ClubQuestionCard clubId={clubId} />
             <SessionCard
               clubId={clubId}
@@ -170,6 +188,16 @@ export function ClubDetailScreen({
             />
             <NotificationPrompt />
             <ClubUpgradeCard clubId={clubId} onPress={onUpgradeClub} />
+            {isOwner ? (
+              <View style={styles.settings}>
+                <JoinPolicyPicker
+                  value={data.joinPolicy}
+                  disabled={setPolicy.isPending}
+                  onChange={(policy) => setPolicy.mutate(policy)}
+                />
+                {setPolicy.error ? <AppText tone="danger">{toUserMessage(setPolicy.error)}</AppText> : null}
+              </View>
+            ) : null}
           </>
         ) : null}
 
@@ -184,7 +212,8 @@ export function ClubDetailScreen({
               <Pressable
                 key={member.userId}
                 disabled={isMe}
-                onPress={() => onOpenPerson(member.userId)}
+                // Yönetici üyelere dokununca moderatörlük seçenekleri de çıkar
+                onPress={() => (isOwner ? setManaged(member) : onOpenPerson(member.userId))}
                 accessibilityRole="button"
                 accessibilityLabel={name}
                 style={({ pressed }) => [styles.memberRow, pressed && styles.pressed]}>
@@ -199,17 +228,51 @@ export function ClubDetailScreen({
                     </AppText>
                   ) : null}
                 </View>
-                {member.userId === data.createdBy ? <Chip label="Kurucu" tone="accent" /> : null}
+                {member.role === 'owner' ? (
+                  <Chip label={member.userId === data.createdBy ? 'Kurucu' : 'Yönetici'} tone="accent" />
+                ) : null}
+                {member.role === 'moderator' ? <Chip label="Moderatör" icon="shield-checkmark-outline" /> : null}
                 {isMe ? <Chip label="Sen" /> : null}
               </Pressable>
             );
           })}
         </View>
 
+        {setModerator.error ? <AppText tone="danger">{toUserMessage(setModerator.error)}</AppText> : null}
+
         {data.isMember ? (
           <Button title="Kulüpten ayrıl" variant="secondary" loading={leave.isPending} onPress={confirmLeave} />
         ) : null}
       </View>
+
+      <ActionSheet
+        visible={managed !== null}
+        title={managedName}
+        message={managed?.role === 'moderator' ? 'Moderatör, katılma isteklerini seninle birlikte yanıtlar.' : undefined}
+        onClose={() => setManaged(null)}
+        options={
+          managed
+            ? [
+                {
+                  label: 'Profili gör',
+                  icon: 'person-outline',
+                  onPress: () => {
+                    setManaged(null);
+                    onOpenPerson(managed.userId);
+                  },
+                },
+                {
+                  label: managed.role === 'moderator' ? 'Moderatörlükten çıkar' : 'Moderatör yap',
+                  icon: managed.role === 'moderator' ? 'shield-outline' : 'shield-checkmark-outline',
+                  onPress: () => {
+                    setManaged(null);
+                    setModerator.mutate({ userId: managed.userId, moderator: managed.role !== 'moderator' });
+                  },
+                },
+              ]
+            : []
+        }
+      />
     </ScrollView>
   );
 }
@@ -280,5 +343,13 @@ const useStyles = makeStyles((colors) => ({
   },
   memberText: {
     flex: 1,
+  },
+  settings: {
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
 }));

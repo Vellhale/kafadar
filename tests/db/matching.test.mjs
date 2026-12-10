@@ -117,7 +117,7 @@ describe('zevk vektörü ve uyum skoru', () => {
 describe('demo verisi ve öneriler', () => {
   let seeker;
 
-  it('seed.sql 30 demo kullanıcı ve 10 kulüp yükler; tekrar çalıştırmak bir şey değiştirmez', async () => {
+  it('seed.sql 30 demo kullanıcı, 11 kulüp ve onaylı kulübe istekler yükler; tekrar çalıştırmak bir şey değiştirmez', async () => {
     const snapshot = () =>
       one(`select
              (select count(*)::int from public.profiles where username like 'demo.%' and onboarding_completed_at is not null) as users,
@@ -125,16 +125,25 @@ describe('demo verisi ve öneriler', () => {
              (select count(*)::int from public.clubs) as clubs,
              (select count(*)::int from public.club_members) as members,
              (select count(*)::int from public.club_sessions) as sessions,
-             (select count(*)::int from public.chat_messages) as messages`);
+             (select count(*)::int from public.chat_messages) as messages,
+             (select count(*)::int from public.club_join_requests where status = 'pending') as pending_requests`);
     await db.exec(SEED_SQL);
     const first = await snapshot();
     await db.exec(SEED_SQL);
     assert.deepEqual(await snapshot(), first);
     assert.equal(first.users, 30);
-    assert.equal(first.clubs, 10);
+    assert.equal(first.clubs, 11);
     // Yalnızca aktif kulüplerin oturumu olur; her birinin filmi seçilidir
     assert.equal(first.sessions, 5);
     assert.equal(first.messages, 25);
+    assert.equal(first.pending_requests, 3);
+    const sinefil = await one(
+      `select c.join_policy::text as policy,
+              (select array_agg(p.username order by p.username) from public.club_members m join public.profiles p on p.id = m.user_id
+                where m.club_id = c.id and m.role = 'moderator') as moderators
+         from public.clubs c where c.name = 'Sinefil Odası'`,
+    );
+    assert.deepEqual(sinefil, { policy: 'approval', moderators: ['demo.can'] });
   });
 
   it('kulüp durumu üye sayısından gelir: 4+ aktif, daha azı toplanıyor', async () => {
@@ -154,14 +163,15 @@ describe('demo verisi ve öneriler', () => {
       'Pazar Matinesi': 'active',
       'Klasikler Kulübü': 'forming',
       'Gece Yarısı Seansı': 'forming',
+      'Sinefil Odası': 'forming',
     });
   });
 
   it('gişe zevkli kullanıcıya önce gişe kulüpleri önerilir', async () => {
     seeker = await createRater('seeker', variant(GISE, 60));
     const recommendations = await as(seeker, () => rows('select * from public.get_club_recommendations()'));
-    // 10 kulüpten biri (Süper Kahraman Kuşağı) dolu olduğu için önerilmez
-    assert.equal(recommendations.length, 9);
+    // 11 kulüpten biri (Süper Kahraman Kuşağı) dolu olduğu için önerilmez; onaylı kulüp de önerilir
+    assert.equal(recommendations.length, 10);
     assert.deepEqual(
       recommendations.slice(0, 2).map((club) => club.name).sort(),
       ['Bilimkurgu Gecesi', 'Nolan Hayranları'],

@@ -146,11 +146,68 @@ export type Database = {
           },
         ];
       };
+      club_join_requests: {
+        Row: {
+          club_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          note: string | null;
+          status: Database["public"]["Enums"]["join_request_status"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          club_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          note?: string | null;
+          status?: Database["public"]["Enums"]["join_request_status"];
+          user_id: string;
+        };
+        Update: {
+          club_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          note?: string | null;
+          status?: Database["public"]["Enums"]["join_request_status"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "club_join_requests_club_id_fkey";
+            columns: ["club_id"];
+            isOneToOne: false;
+            referencedRelation: "clubs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "club_join_requests_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "club_join_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       club_members: {
         Row: {
           club_id: string;
           joined_at: string;
           left_at: string | null;
+          role: Database["public"]["Enums"]["club_member_role"];
           user_id: string;
         };
         ComputedFields: never;
@@ -158,12 +215,14 @@ export type Database = {
           club_id: string;
           joined_at?: string;
           left_at?: string | null;
+          role?: Database["public"]["Enums"]["club_member_role"];
           user_id: string;
         };
         Update: {
           club_id?: string;
           joined_at?: string;
           left_at?: string | null;
+          role?: Database["public"]["Enums"]["club_member_role"];
           user_id?: string;
         };
         Relationships: [
@@ -261,6 +320,7 @@ export type Database = {
           created_by: string | null;
           description: string | null;
           id: string;
+          join_policy: Database["public"]["Enums"]["club_join_policy"];
           name: string;
           similarity_score: number | null;
           status: Database["public"]["Enums"]["club_status"];
@@ -272,6 +332,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
+          join_policy?: Database["public"]["Enums"]["club_join_policy"];
           name: string;
           similarity_score?: number | null;
           status?: Database["public"]["Enums"]["club_status"];
@@ -282,6 +343,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
+          join_policy?: Database["public"]["Enums"]["club_join_policy"];
           name?: string;
           similarity_score?: number | null;
           status?: Database["public"]["Enums"]["club_status"];
@@ -1018,10 +1080,18 @@ export type Database = {
       add_title: { Args: { p_release_year?: number; p_title: string }; Returns: number };
       answer_acquaintance: { Args: { p_club_id: string; p_known: string[] }; Returns: undefined };
       answer_similarity: { Args: { p_club_id: string; p_score: number }; Returns: undefined };
+      cancel_join_request: { Args: { p_club_id: string }; Returns: undefined };
       cancel_session: { Args: { p_session_id: string }; Returns: undefined };
       claim_ad_reward: { Args: Record<PropertyKey, never>; Returns: number };
       complete_onboarding: { Args: Record<PropertyKey, never>; Returns: string };
-      create_club: { Args: { p_description?: string; p_name: string }; Returns: string };
+      create_club: {
+        Args: {
+          p_description?: string;
+          p_join_policy?: Database["public"]["Enums"]["club_join_policy"];
+          p_name: string;
+        };
+        Returns: string;
+      };
       delete_my_account: { Args: { p_password: string }; Returns: undefined };
       get_club: {
         Args: { p_club_id: string };
@@ -1043,6 +1113,19 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      get_join_requests: {
+        Args: { p_club_id: string };
+        Returns: {
+          avatar_path: string;
+          compatibility: number;
+          created_at: string;
+          display_name: string;
+          note: string;
+          request_id: string;
+          user_id: string;
+          username: string;
+        }[];
       };
       get_my_clubs: {
         Args: Record<PropertyKey, never>;
@@ -1101,6 +1184,11 @@ export type Database = {
       rebuild_taste_space: { Args: Record<PropertyKey, never>; Returns: number };
       record_room_event: { Args: { p_authorization: string; p_body: string }; Returns: string };
       register_push_token: { Args: { p_platform: string; p_token: string }; Returns: undefined };
+      request_to_join: { Args: { p_club_id: string; p_note?: string }; Returns: undefined };
+      respond_join_request: {
+        Args: { p_accept: boolean; p_request_id: string };
+        Returns: undefined;
+      };
       schedule_session: {
         Args: {
           p_club_id: string;
@@ -1153,6 +1241,14 @@ export type Database = {
       send_question_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       send_session_notifications: { Args: Record<PropertyKey, never>; Returns: number };
       set_avatar: { Args: { p_path?: string }; Returns: string };
+      set_club_join_policy: {
+        Args: { p_club_id: string; p_policy: Database["public"]["Enums"]["club_join_policy"] };
+        Returns: undefined;
+      };
+      set_club_moderator: {
+        Args: { p_club_id: string; p_moderator: boolean; p_user_id: string };
+        Returns: undefined;
+      };
       submit_age_verification: {
         Args: {
           p_assertion: string;
@@ -1165,9 +1261,12 @@ export type Database = {
     Enums: {
       ad_reward_source: "admob" | "ad_mock";
       age_verification_method: "edevlet" | "edevlet_mock";
+      club_join_policy: "open" | "approval";
+      club_member_role: "member" | "moderator";
       club_status: "forming" | "active" | "archived";
       compat_snapshot_reason: "membership_event" | "session_start";
       feedback_category: "bug" | "idea" | "other";
+      join_request_status: "pending" | "accepted" | "declined" | "cancelled";
       membership_event_type: "joined" | "left" | "rejoined" | "account_deleted";
       message_kind: "text" | "system";
       rating_source: "manual" | "letterboxd" | "netflix";
@@ -1188,6 +1287,10 @@ export type Database = {
         is_member: boolean | null;
         compatibility: number | null;
         members: Json | null;
+        join_policy: Database["public"]["Enums"]["club_join_policy"] | null;
+        my_role: string | null;
+        my_request: string | null;
+        pending_requests: number | null;
       };
     };
   };
@@ -1303,9 +1406,12 @@ export const Constants = {
     Enums: {
       ad_reward_source: ["admob", "ad_mock"],
       age_verification_method: ["edevlet", "edevlet_mock"],
+      club_join_policy: ["open", "approval"],
+      club_member_role: ["member", "moderator"],
       club_status: ["forming", "active", "archived"],
       compat_snapshot_reason: ["membership_event", "session_start"],
       feedback_category: ["bug", "idea", "other"],
+      join_request_status: ["pending", "accepted", "declined", "cancelled"],
       membership_event_type: ["joined", "left", "rejoined", "account_deleted"],
       message_kind: ["text", "system"],
       rating_source: ["manual", "letterboxd", "netflix"],

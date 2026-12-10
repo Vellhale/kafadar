@@ -67,6 +67,11 @@ export function ClubFeedCard({ club, onPress, onJoin, joining = false }: ClubFee
         </AppText>
         {club.isMember ? (
           <Chip label="Üyesin" tone="success" icon="checkmark" />
+        ) : club.myRequest === 'pending' ? (
+          <Chip label="İstek gönderildi" icon="time-outline" />
+        ) : club.joinPolicy === 'approval' && !full ? (
+          // İstek notu kulüp sayfasında yazılır
+          <Button title="İstek gönder" size="sm" variant="tinted" onPress={onPress} />
         ) : (
           <Button title={full ? 'Dolu' : 'Katıl'} size="sm" disabled={full} loading={joining} onPress={onJoin} />
         )}

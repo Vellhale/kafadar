@@ -122,6 +122,7 @@ auth.users ─1:1─ profiles ─┬─< ratings >── titles ──< taste_an
 | `session_attendance` | Sesli odaya girişler | Ölçüm için: `join_session` erişim kodu verdiğinde yazar, aynı oturuma yeniden girişler tek satırda sayılır (`join_count`). İstemci erişemez (bkz. [Doğrulama ölçümü](#doğrulama-ölçümü)). |
 | `membership_events`, `research_ids` | Üyelik olay günlüğü | Ölçüm için: katılma, ayrılma, yeniden katılma ve hesap silme ayrı satırlarda, olaydan sonraki üye sayısıyla. Kişi yerine rastgele araştırma kimliği yazılır; eşleme hesap silinince silinir, olaylar kalır. Yalnızca tetikleyiciler yazar, istemci erişemez (bkz. [Doğrulama ölçümü](#doğrulama-ölçümü)). |
 | `compat_snapshots`, `compat_snapshot_members`, `compat_snapshot_pairs` | Uyum anlık görüntüleri | Ölçüm için: her üyelik olayında ve oturum başlangıcında kulübün o anki üyelerinin kulübe uyum skoru, ikili skorlar ve ortak başlık sayıları. Araştırma kimliğiyle yazılır, istemci erişemez (bkz. [Doğrulama ölçümü](#doğrulama-ölçümü)). |
+| `club_join_requests` | Katılma istekleri | Onaylı kulüplere katılmak isteyenin isteği ve isteğe bağlı notu (≤ 200). Kişi başına kulüp başına tek bekleyen istek; reddedilen kişi bir hafta yeniden isteyemez. İstemci tabloya erişemez; `request_to_join`, `cancel_join_request`, `get_join_requests`, `respond_join_request` üzerinden. |
 | `room_stays` | Sesli odada kalışlar | Ölçüm için: LiveKit webhook'larından bağlantı başına bir satır (giriş ve çıkış anı). Araştırma kimliğiyle yazılır; yalnızca `record_room_event` yazar, istemci erişemez (bkz. [Doğrulama ölçümü](#doğrulama-ölçümü)). |
 | `acquaintance_answers`, `acquaintance_known`, `perceived_similarity`, `question_reminders` | Uygulama içi araştırma soruları | Ölçüm için: önceden tanışıklık ve algılanan zevk benzerliği yanıtları. Yanıtlar araştırma kimliğiyle yazılır ve hesap silinince kalır; hatırlatma kaydı hesapla silinir. İstemci erişemez, yalnızca `get_club_questions`, `answer_acquaintance` ve `answer_similarity` üzerinden (bkz. [Doğrulama ölçümü](#doğrulama-ölçümü)). |
 | `feedback` | Geri bildirimler | Hata / öneri / diğer; metin 3–1000 karakter (`FEEDBACK_MAX_LENGTH` ↔ CHECK), uygulama sürümü ve platformla. Kişi başı 10 dakikada en fazla 5. İstemci okuyamaz, `send_feedback` ile yazar; ölçüm panelinde kimliksiz görünür. |
@@ -301,6 +302,22 @@ complete ──complete_onboarding()──▶ (app)
 - **Puanlama listesi:** puanlama ekranı (`RateTitlesScreen`) bütün kataloğu 40'ar başlıkla sayfalayarak listeler ve arama kutusu taşır. Sıralamayı kullanıcı seçer: "Popüler" (`rank_score`), "Kafadar puanı" (en az `MIN_SCORED_TITLES` = 20 filmin puanı oluşunca görünür) ya da "Ada göre" (`dedupe_key`, yani sadeleştirilmiş ad; Ç, Ş, İ sona atılmaz). Puanlar listeyle birlikte değil ayrı çekilir (`useMyRatings`: başlık kimliği → puan). IMDb ve TMDB puanı kullanılmaz: ikisi de yalnızca ticari olmayan kullanıma açıktır.
 - **En az 10 puan yalnızca tanışmada:** tanışma akışında eşleşme için `MIN_RATINGS` aranır (`complete_onboarding`). Uygulama içindeki "Puanlarım"da eşik ve "x / 10" sayacı yoktur; yalnızca kaç film puanlandığı yazar.
 - **Wikimedia kuralları:** betik kendini `User-Agent` ile tanıtır (iletişim adresi git'e girmeyen `.env.catalog` dosyasındaki `WIKIDATA_CONTACT`'tan gelir), istekler arasında bekler ve 429 yanıtında sunucunun söylediği kadar durur.
+
+## Katılma istekleri ve moderatörler
+
+`20261208140000_join_requests.sql`. Kulübün katılım biçimi (`clubs.join_policy`):
+
+- **open:** yer olduğu sürece herkes `join_club` ile doğrudan katılır. Sütunun varsayılanı budur; var olan kulüpler ve eski uygulama sürümleri etkilenmez.
+- **approval:** `join_club` `JOIN_REQUIRES_APPROVAL` fırlatır; katılmak isteyen `request_to_join` ile istek gönderir. Uygulama yeni kulüpleri varsayılan olarak bu biçimde kurar.
+
+Roller:
+
+- **Yönetici (owner):** kurucu kulüpteyse kurucu, ayrıldıysa en eski aktif üye (`private.club_owner`). Katılım biçimini değiştirir (`set_club_join_policy`) ve moderatör atar (`set_club_moderator`). Kulüp sayfasında yöneticiye üyeye dokununca moderatörlük seçenekleri çıkar.
+- **Moderatör:** `club_members.role = 'moderator'`. Yöneticiyle birlikte istekleri yanıtlar (`private.can_moderate`). Kulüpten ayrılınca rol düşer.
+
+Bildirimler `private.push_to_users` ile gider: yeni istekte yöneticiye ve moderatörlere, kabulde isteyene. Ret bildirilmez; isteyen kulüp sayfasında görür. Kabul edilen istek normal bir katılım gibi üyelik olay günlüğüne ve uyum anlık görüntülerine yazılır.
+
+Araştırma açısından: onaylı kulüplerde üyeliği yalnızca isteyen değil, onaylayan da seçer. Analizde kulübün katılım biçimi ve üyeliğin istekle mi doğrudan mı başladığı (`club_join_requests.status = 'accepted'`) denetim değişkeni olarak kullanılabilir.
 
 ## Doğrulama ölçümü
 

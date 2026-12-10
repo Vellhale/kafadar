@@ -166,7 +166,11 @@ insert into demo_clubs values
    array['demo.kaan', 'demo.defne', 'demo.kerem']),
   ('geceyarisi', 'Gece Yarısı Seansı',
    'Gerilim, suç ve uykuyu kaçıran finaller. Işıklar kapalı izlenir.',
-   array['demo.volkan', 'demo.tolga']);
+   array['demo.volkan', 'demo.tolga']),
+  -- Onayla katılım: istek gönderilerek girilir (aşağıda bekleyen istekler var)
+  ('sinefil', 'Sinefil Odası',
+   'Az bilinen festival filmleri ve uzun sohbetler. Katılmak için kısaca kendinden bahset.',
+   array['demo.lale', 'demo.can', 'demo.ilgaz']);
 
 insert into public.clubs (id, name, description, created_by)
 select md5('demo-club:' || dc.slug)::uuid, dc.name, dc.description, md5(dc.members[1] || '@kafadar.test')::uuid
@@ -178,6 +182,30 @@ select md5('demo-club:' || dc.slug)::uuid, md5(m.username || '@kafadar.test')::u
 from demo_clubs dc
 cross join lateral unnest(dc.members) as m(username)
 on conflict (club_id, user_id) do nothing;
+
+-- Onaylı demo kulüp: Can moderatör; bekleyen üç istek ve bir hafta içinde reddedilmiş bir istek.
+-- Yalnızca bu tohumun açtığı satırlara dokunur; yeniden çalıştırmak kabul edilmiş istekleri geri almaz.
+update public.clubs set join_policy = 'approval' where id = md5('demo-club:sinefil')::uuid;
+update public.club_members
+   set role = 'moderator'
+ where club_id = md5('demo-club:sinefil')::uuid and user_id = md5('demo.can@kafadar.test')::uuid and left_at is null;
+
+insert into public.club_join_requests (id, club_id, user_id, note, status, created_at, decided_at, decided_by)
+select md5('demo-request:sinefil:' || r.n)::uuid,
+       md5('demo-club:sinefil')::uuid,
+       md5(r.username || '@kafadar.test')::uuid,
+       r.note,
+       r.status::public.join_request_status,
+       now() - make_interval(hours => r.hours_ago),
+       case when r.status = 'declined' then now() - interval '2 days' end,
+       case when r.status = 'declined' then md5('demo.lale@kafadar.test')::uuid end
+  from (values
+    (1, 'demo.umut',   'Altın Portakal''ı her yıl takip ederim, Kuru Otlar Üstüne en sevdiğim film.', 'pending', 30),
+    (2, 'demo.zeynep', 'Ceylan ve Ghibli izlerim, uzun planlardan sıkılmam.', 'pending', 9),
+    (3, 'demo.burak',  null, 'pending', 2),
+    (4, 'demo.onur',   'Komedi severim ama festival filmlerine de açığım.', 'declined', 72)
+  ) as r (n, username, note, status, hours_ago)
+on conflict (id) do nothing;
 
 -- Aktif kulüplerin yaklaşan oturumu (film, kaç gün sonra, saat UTC). Süresi geçmiş demo oturumu
 -- yeniden çalıştırmada ileri alınır; gerçek kullanıcıların planladığı oturumlara dokunulmaz.
