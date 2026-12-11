@@ -15,11 +15,38 @@ konuşur.
 
 ## Dene
 
-Android için test sürümü: **[Kafadar Test 1.3.0 APK'yı indir](https://github.com/Vellhale/kafadar/releases/latest/download/kafadar-test-1.3.0.apk)** (76 MB)
+**Tarayıcıda:** [vellhale.github.io/kafadar](https://vellhale.github.io/kafadar/). Kurulum gerekmez; telefonda da bilgisayarda da açılır. Sesli oda web'de çalışmayabilir; onun için Android sürümünü kullan.
+
+**Android için test sürümü:** **[Kafadar Test 1.3.0 APK'yı indir](https://github.com/Vellhale/kafadar/releases/latest/download/kafadar-test-1.3.0.apk)** (76 MB)
 
 - Telefonda dosyayı açınca Android "bilinmeyen kaynaklardan yükleme" izni ister; bu izin, APK'yı indirdiğin uygulama (tarayıcı ya da dosya yöneticisi) için verilir.
 - Uygulama, demo kulüplerin ve kişilerin olduğu test sunucusuna bağlanır. Kayıt olurken gerçek bir e-posta gerekmez, e-posta doğrulaması kapalıdır.
 - Yaş doğrulaması bu sürümde taklittir: "e-Devlet ile doğrula" adımı gerçek bir sorgu yapmaz.
+
+## İncelemek için
+
+Kodu çalıştırmadan incelemek ya da testleri kendi bilgisayarında koşturmak için hesap, Docker ya da bulut gerekmez (Node.js 20+ yeterli):
+
+```bash
+npm ci
+npm test          # 98 birim testi
+npm run db:test   # 209 veritabanı testi: Postgres, PGlite ile bilgisayarın içinde çalışır
+npm run typecheck
+```
+
+Nereden başlamalı:
+
+| Konu | Nerede |
+|---|---|
+| Uyum (zevk benzerliği) hesabı | `private.taste_similarity` → [`supabase/migrations/20261028100000_matching.sql`](supabase/migrations/20261028100000_matching.sql) |
+| Kulüp önerileri ve kulüp kuralları | [`supabase/migrations/20261028140000_open_clubs.sql`](supabase/migrations/20261028140000_open_clubs.sql) |
+| Güvenlik kuralları (RLS, yetkiler) | Her migration'ın sonundaki `revoke` / `grant` ve `create policy` satırları; testleri [`tests/db/schema.test.mjs`](tests/db/schema.test.mjs) |
+| Sesli oturum ve oda erişimi | [`supabase/migrations/20261028210000_session_voice_access.sql`](supabase/migrations/20261028210000_session_voice_access.sql), [`src/features/sessions`](src/features/sessions) |
+| Araştırma için ölçüm | `membership_events`, `compat_snapshots`, `room_stays` ve uygulama içi sorular: [Doğrulama ölçümü](docs/ARCHITECTURE.md#doğrulama-ölçümü) |
+| Uygulamanın yapısı | Her özellik `src/features/<özellik>/` altında: `api.ts` (sunucu çağrıları) → `queries.ts` → `screens/`. Rotalar `src/app/` altında ince dosyalar |
+| Mimari kararlar | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+
+Bu dosyanın geri kalanı uygulamayı kendi Supabase ve LiveKit hesaplarınla kurmak içindir; incelemek için gerekmez.
 
 ## Öne çıkanlar
 
